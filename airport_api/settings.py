@@ -176,6 +176,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": os.environ.get("THROTTLE_ANON", "100/day"),
         "user": os.environ.get("THROTTLE_USER", "1000/day"),
+        "guest": os.environ.get("THROTTLE_GUEST", "20/hour"),
     },
     # Proxies in front of the app (Traefik): the client IP for throttling
     # is taken from X-Forwarded-For.
@@ -202,7 +203,10 @@ SPECTACULAR_SETTINGS = {
 CORS_ALLOWED_ORIGINS = env_list(
     "CORS_ALLOWED_ORIGINS",
     "http://localhost:3000,http://127.0.0.1:3000,"
-    "http://localhost:8080,http://127.0.0.1:8080",
+    "http://localhost:8080,http://127.0.0.1:8080,"
+    # Vite dev server and preview of the frontend
+    "http://localhost:5173,http://127.0.0.1:5173,"
+    "http://localhost:4173,http://127.0.0.1:4173",
 )
 
 CORS_ALLOW_CREDENTIALS = True

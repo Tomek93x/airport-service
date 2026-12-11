@@ -2,6 +2,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from rest_framework import serializers
 
+from airport.demo import GUEST_MAX_SEATS_PER_ORDER, is_guest_user
 from airport.models import (
     Airport,
     Route,
@@ -17,7 +18,15 @@ from airport.models import (
 class AirportSerializer(serializers.ModelSerializer):
     class Meta:
         model = Airport
-        fields = ("id", "name", "closest_big_city")
+        fields = (
+            "id", "name", "closest_big_city", "code", "latitude", "longitude"
+        )
+
+
+class AirportBriefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Airport
+        fields = ("id", "code", "name", "closest_big_city")
 
 
 class RouteSerializer(serializers.ModelSerializer):
@@ -128,12 +137,18 @@ class FlightListSerializer(FlightSerializer):
         read_only=True
     )
     tickets_available = serializers.IntegerField(read_only=True)
+    origin = AirportBriefSerializer(source="route.source", read_only=True)
+    destination = AirportBriefSerializer(
+        source="route.destination", read_only=True
+    )
 
     class Meta:
         model = Flight
         fields = (
             "id",
             "route",
+            "origin",
+            "destination",
             "airplane",
             "airplane_capacity",
             "departure_time",
@@ -151,6 +166,10 @@ class TicketSerializer(serializers.ModelSerializer):
 class TicketListSerializer(TicketSerializer):
     flight = FlightListSerializer(read_only=True)
 
+    class Meta:
+        model = Ticket
+        fields = ("id", "row", "seat", "flight", "passenger_name")
+
 
 class FlightDetailSerializer(FlightSerializer):
     route = RouteListSerializer(read_only=True)
@@ -161,12 +180,18 @@ class FlightDetailSerializer(FlightSerializer):
         many=True,
         read_only=True
     )
+    origin = AirportSerializer(source="route.source", read_only=True)
+    destination = AirportSerializer(
+        source="route.destination", read_only=True
+    )
 
     class Meta:
         model = Flight
         fields = (
             "id",
             "route",
+            "origin",
+            "destination",
             "airplane",
             "departure_time",
             "arrival_time",
@@ -199,7 +224,7 @@ class TicketSeatsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Ticket
-        fields = ("row", "seat", "flight")
+        fields = ("row", "seat", "flight", "passenger_name")
         # Taken seats are checked for the whole order in one query
         # (OrderSerializer.validate_tickets) instead of one per ticket.
         validators = []
@@ -240,16 +265,38 @@ class OrderSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "The same seat is booked twice in this order."
             )
+        request = self.context.get("request")
+        if (
+            request is not None
+            and is_guest_user(request.user)
+            and len(tickets) > GUEST_MAX_SEATS_PER_ORDER
+        ):
+            raise serializers.ValidationError(
+                f"Guest accounts book at most {GUEST_MAX_SEATS_PER_ORDER} "
+                f"seats per order."
+            )
+        return tickets
+
+    def validate(self, attrs):
+        # Taken seats are reported with a machine-readable code and the
+        # list of places, so a client can refresh its seat map.
+        places = [
+            (t["flight"].id, t["row"], t["seat"]) for t in attrs["tickets"]
+        ]
         taken = Q()
         for flight_id, row, seat in places:
             taken |= Q(flight_id=flight_id, row=row, seat=seat)
-        conflict = Ticket.objects.filter(taken).first()
-        if conflict:
-            raise serializers.ValidationError(
-                f"Seat {conflict.seat} in row {conflict.row} is already "
-                f"taken on flight {conflict.flight_id}."
-            )
-        return tickets
+        conflicts = list(
+            Ticket.objects.filter(taken).values("flight_id", "row", "seat")
+        )
+        if conflicts:
+            first = conflicts[0]
+            raise serializers.ValidationError(seat_taken_error(
+                f"Seat {first['seat']} in row {first['row']} is already "
+                f"taken on flight {first['flight_id']}.",
+                conflicts,
+            ))
+        return attrs
 
     def create(self, validated_data):
         tickets_data = validated_data.pop("tickets")
@@ -262,10 +309,26 @@ class OrderSerializer(serializers.ModelSerializer):
                 )
         except IntegrityError:
             # Another order took one of the seats after validation.
-            raise serializers.ValidationError(
-                {"tickets": ["One of the seats has just been taken."]}
-            )
+            raise serializers.ValidationError(seat_taken_error(
+                "One of the seats has just been taken.", []
+            ))
         return order
+
+
+def seat_taken_error(message, places):
+    """400 body for taken seats: the message stays under "tickets"."""
+    return {
+        "tickets": [message],
+        "code": ["seat_taken"],
+        "taken_seats": [
+            {
+                "flight": place["flight_id"],
+                "row": place["row"],
+                "seat": place["seat"],
+            }
+            for place in places
+        ],
+    }
 
 
 class OrderListSerializer(OrderSerializer):

@@ -11,6 +11,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Min
 from django.utils import timezone
 
 from airport.models import (
@@ -24,19 +25,20 @@ from airport.models import (
     Ticket,
 )
 
+# code: (name, city, latitude, longitude)
 AIRPORTS = {
-    "WAW": ("Warsaw Chopin Airport", "Warsaw"),
-    "KRK": ("Kraków John Paul II Airport", "Kraków"),
-    "GDN": ("Gdańsk Lech Wałęsa Airport", "Gdańsk"),
-    "WRO": ("Wrocław Copernicus Airport", "Wrocław"),
-    "LHR": ("London Heathrow Airport", "London"),
-    "FRA": ("Frankfurt Airport", "Frankfurt"),
-    "CDG": ("Paris Charles de Gaulle Airport", "Paris"),
-    "AMS": ("Amsterdam Schiphol Airport", "Amsterdam"),
-    "BCN": ("Barcelona El Prat Airport", "Barcelona"),
-    "FCO": ("Rome Fiumicino Airport", "Rome"),
-    "OSL": ("Oslo Gardermoen Airport", "Oslo"),
-    "JFK": ("New York JFK Airport", "New York"),
+    "WAW": ("Warsaw Chopin Airport", "Warsaw", 52.1657, 20.9671),
+    "KRK": ("Kraków John Paul II Airport", "Kraków", 50.0777, 19.7848),
+    "GDN": ("Gdańsk Lech Wałęsa Airport", "Gdańsk", 54.3776, 18.4662),
+    "WRO": ("Wrocław Copernicus Airport", "Wrocław", 51.1027, 16.8858),
+    "LHR": ("London Heathrow Airport", "London", 51.4700, -0.4543),
+    "FRA": ("Frankfurt Airport", "Frankfurt", 50.0379, 8.5622),
+    "CDG": ("Paris Charles de Gaulle Airport", "Paris", 49.0097, 2.5479),
+    "AMS": ("Amsterdam Schiphol Airport", "Amsterdam", 52.3105, 4.7683),
+    "BCN": ("Barcelona El Prat Airport", "Barcelona", 41.2974, 2.0833),
+    "FCO": ("Rome Fiumicino Airport", "Rome", 41.8003, 12.2389),
+    "OSL": ("Oslo Gardermoen Airport", "Oslo", 60.1976, 11.1004),
+    "JFK": ("New York JFK Airport", "New York", 40.6413, -73.7781),
 }
 
 # name: (type, rows, seats in a row)
@@ -97,10 +99,16 @@ class Command(BaseCommand):
     def handle(self, *args, days, **options):
         rng = random.Random(2024)
         airports = {
-            code: Airport.objects.get_or_create(
-                name=name, defaults={"closest_big_city": city}
+            code: Airport.objects.update_or_create(
+                name=name,
+                defaults={
+                    "closest_big_city": city,
+                    "code": code,
+                    "latitude": latitude,
+                    "longitude": longitude,
+                },
             )[0]
-            for code, (name, city) in AIRPORTS.items()
+            for code, (name, city, latitude, longitude) in AIRPORTS.items()
         }
         airplanes = {}
         for name, (type_name, rows, seats) in FLEET.items():
@@ -151,6 +159,7 @@ class Command(BaseCommand):
                     new_flights.append(flight)
 
         self.book_seats(passengers, new_flights, rng)
+        self.spread_booking_dates(passengers)
         created_orders = self.demo_orders(demo, rng)
         self.stdout.write(self.style.SUCCESS(
             f"demo data ready: {len(airports)} airports, "
@@ -191,6 +200,26 @@ class Command(BaseCommand):
                 for row, seat in taken
             )
         Ticket.objects.bulk_create(tickets, batch_size=2000)
+
+    @staticmethod
+    def spread_booking_dates(passengers):
+        """Other passengers booked over the 3 weeks before each flight.
+
+        Deterministic per order, so every run gives the same dates; the
+        bookings-per-day chart shows a realistic curve.
+        """
+        now = timezone.now()
+        orders = list(
+            Order.objects.filter(user=passengers)
+            .annotate(departure=Min("tickets__flight__departure_time"))
+            .only("id", "created_at")
+        )
+        for order in orders:
+            latest = min(now, order.departure or now)
+            order.created_at = latest - timedelta(
+                days=order.id * 7919 % 21, hours=order.id * 104729 % 24
+            )
+        Order.objects.bulk_update(orders, ["created_at"], batch_size=1000)
 
     @staticmethod
     def demo_orders(demo, rng):

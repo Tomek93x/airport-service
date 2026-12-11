@@ -1,6 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
+from airport.stats import StatsView
 from airport.views import (
     AirportViewSet,
     RouteViewSet,
@@ -21,6 +22,7 @@ router.register("flights", FlightViewSet)
 router.register("orders", OrderViewSet)
 
 urlpatterns = [
+    path("stats/", StatsView.as_view(), name="stats"),
     path("", include(router.urls)),
 ]
 

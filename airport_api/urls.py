@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib import admin
 from django.urls import path, include, re_path
+from django.views.generic import RedirectView
 from django.views.static import serve
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
@@ -13,6 +14,7 @@ from drf_spectacular.views import (
 )
 
 from airport import pages
+from airport.accounts import GuestView, MeView
 
 urlpatterns = [
     path("", pages.home, name="home"),
@@ -20,6 +22,16 @@ urlpatterns = [
     path("health/", pages.health, name="health"),
     path("ready/", pages.ready, name="ready"),
     path("api-auth/", include("rest_framework.urls")),
+    # Behind the frontend, "/" belongs to the SPA; the Django landing page
+    # (read-only demo of the browsable API) stays reachable under /api/.
+    path("api/", pages.home, name="api-home"),
+    path("api/auth/guest/", GuestView.as_view(), name="auth-guest"),
+    path("api/auth/me/", MeView.as_view(), name="auth-me"),
+    path(
+        "swagger/",
+        RedirectView.as_view(pattern_name="swagger-ui"),
+        name="swagger-short",
+    ),
     path("admin/", admin.site.urls),
     path("api/airport/", include("airport.urls", namespace="airport")),
     path(
