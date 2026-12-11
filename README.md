@@ -9,9 +9,9 @@
 | airport/models.py                            |       86 |        3 |        0 |        0 |     97% |     12-14 |
 | airport/serializers.py                       |      126 |        0 |       16 |        1 |     99% | 212-\>223 |
 | airport/views.py                             |      106 |        2 |       34 |        2 |     97% |121-122, 147-\>151 |
-| airport\_api/settings.py                     |       50 |        6 |        4 |        2 |     85% |32, 212-216 |
+| airport\_api/settings.py                     |       51 |        6 |        4 |        2 |     85% |32, 218-222 |
 | airport\_api/urls.py                         |       10 |        0 |        2 |        1 |     92% | 48-\>exit |
-| **TOTAL**                                    |  **629** |   **13** |   **98** |    **8** | **97%** |           |
+| **TOTAL**                                    |  **630** |   **13** |   **98** |    **8** | **97%** |           |
 
 12 files skipped due to complete coverage.
 
