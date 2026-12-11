@@ -10,6 +10,9 @@ import type { paths } from './schema'
  * scripts on this origin) is accepted for a demo with throwaway guest accounts and a strict
  * Content-Security-Policy; a production airline would use an httpOnly refresh cookie.
  */
+/** Same origin as the page: nginx/Ingress (prod) or the Vite proxy (dev) route /api to Django. */
+export const API_ORIGIN = window.location.origin
+
 const ACCESS_KEY = 'airport.access'
 const REFRESH_KEY = 'airport.refresh'
 
@@ -47,7 +50,7 @@ let refreshing: Promise<boolean> | null = null
 export function refreshAccessToken(baseFetch: typeof fetch = fetch): Promise<boolean> {
   const refresh = tokens.refresh
   if (!refresh) return Promise.resolve(false)
-  refreshing ??= baseFetch('/api/token/refresh/', {
+  refreshing ??= baseFetch(`${API_ORIGIN}/api/token/refresh/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refresh }),
@@ -84,7 +87,7 @@ export function createAuthFetch(baseFetch: typeof fetch = (...args) => fetch(...
 }
 
 export const api = createClient<paths>({
-  baseUrl: '/',
+  baseUrl: API_ORIGIN,
   fetch: createAuthFetch(),
 })
 
