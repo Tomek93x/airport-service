@@ -4,16 +4,16 @@
 
 | Name                                         |    Stmts |     Miss |   Branch |   BrPart |   Cover |   Missing |
 |--------------------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
-| airport/management/commands/seed\_demo.py    |       77 |        1 |       18 |        1 |     98% |       218 |
+| airport/management/commands/seed\_demo.py    |       87 |        1 |       20 |        1 |     98% |       247 |
 | airport/management/commands/wait\_for\_db.py |       33 |        1 |        8 |        1 |     95% |        40 |
-| airport/models.py                            |       86 |        3 |        0 |        0 |     97% |     12-14 |
-| airport/serializers.py                       |      126 |        0 |       16 |        1 |     99% | 212-\>223 |
-| airport/views.py                             |      106 |        2 |       34 |        2 |     97% |121-122, 147-\>151 |
-| airport\_api/settings.py                     |       51 |        6 |        4 |        2 |     85% |32, 218-222 |
-| airport\_api/urls.py                         |       10 |        0 |        2 |        1 |     92% | 48-\>exit |
-| **TOTAL**                                    |  **630** |   **13** |   **98** |    **8** | **97%** |           |
+| airport/models.py                            |       90 |        3 |        0 |        0 |     97% |     12-14 |
+| airport/serializers.py                       |      147 |        0 |       18 |        1 |     99% | 237-\>248 |
+| airport/views.py                             |      153 |        2 |       52 |        2 |     98% |131-132, 206-\>210 |
+| airport\_api/settings.py                     |       51 |        6 |        4 |        2 |     85% |32, 225-229 |
+| airport\_api/urls.py                         |       12 |        0 |        2 |        1 |     93% | 60-\>exit |
+| **TOTAL**                                    |  **854** |   **13** |  **120** |    **8** | **98%** |           |
 
-12 files skipped due to complete coverage.
+15 files skipped due to complete coverage.
 
 
 ## Setup coverage badge
