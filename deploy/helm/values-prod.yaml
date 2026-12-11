@@ -7,3 +7,10 @@ ingress:
     clusterIssuer: letsencrypt-prod
   annotations:
     traefik.ingress.kubernetes.io/router.middlewares: infra-redirect-https@kubernetescrd
+
+config:
+  # The k3s service load balancer (externalTrafficPolicy: Cluster) replaces the client
+  # address, so every visitor reaches the app from the same IP and "per IP" limits are
+  # shared. Per-minute limits keep a burst from locking the demo and Swagger for a day.
+  THROTTLE_ANON: 30/minute
+  THROTTLE_USER: 120/minute
