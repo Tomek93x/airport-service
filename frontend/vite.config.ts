@@ -48,11 +48,38 @@ function servePrerendered(): Plugin {
   }
 }
 
+/** Preload the subset fonts (src/assets/fonts) used above the fold on every page. */
+function preloadFonts(): Plugin {
+  return {
+    name: 'preload-fonts',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (_html, { bundle }) =>
+        Object.keys(bundle ?? {})
+          .filter((file) => /^assets\/(inter|jakarta)-(latin|pl)-[\w-]{8}\.woff2$/.test(file))
+          .sort()
+          .map((file) => ({
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              href: `/${file}`,
+              as: 'font',
+              type: 'font/woff2',
+              crossorigin: '',
+            },
+            injectTo: 'head' as const,
+          })),
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     servePrerendered(),
+    preloadFonts(),
     // ANALYZE=1 npm run build: bundle map in bundle-stats.html (sizes after gzip/brotli).
     Boolean(process.env.ANALYZE) &&
       visualizer({ filename: 'bundle-stats.html', gzipSize: true, brotliSize: true }),

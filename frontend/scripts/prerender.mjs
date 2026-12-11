@@ -28,6 +28,8 @@ for (const [language, file] of [
     .replace(/<title>[^<]*<\/title>/, `<title>${escape(title)}</title>`)
     .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${escape(description)}$2`)
     .replace(ROOT, `<div id="root" data-prerendered="${language}">${html}</div>`)
+    // English text needs no Polish letters: skip preloading those two small fonts
+    .replace(language === 'en' ? /\s*<link rel="preload"[^>]*-pl-[\w-]+\.woff2"[^>]*>/g : /$^/, '')
   if (!page.includes(`data-prerendered="${language}"`)) throw new Error(`${file}: not written`)
   writeFileSync(file, page)
   console.log(`prerendered / (${language}) -> ${file}: ${Math.round(page.length / 1024)} KB`)

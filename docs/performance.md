@@ -53,6 +53,7 @@ Wydajność (mediana z 3 przebiegów) i LCP po każdym kroku:
 | 1. prerendering strony głównej | 79 (5,3 s) | 75 (4,4 s) | 68 (5,0 s) |
 | 2–3. podział kodu, analiza bundla | 81 (4,9 s) | 76 (4,2 s) | 68 (5,3 s) |
 | 4. obrazy | 82 (4,5 s) | 74 (4,2 s) | 63 (5,0 s) |
+| 5. fonty | 87 (3,8 s) | 83 (3,7 s) | 74 (4,4 s) |
 
 ### 1. Prerendering strony głównej
 - `vite build --ssr src/prerender.tsx` i `scripts/prerender.mjs` renderują `/` do HTML
@@ -103,3 +104,19 @@ przewinięcia), i18next, TanStack Query, `tailwind-merge` oraz Radix Select i Dr
   Kosztem jest więcej kafelków (ok. 450 KB), pobieranych po wyświetleniu treści.
 - Wyniki strony lotu skaczą między przebiegami (TBT 470–1080 ms): liczy się tu głównie
   wykonanie JS i łańcuch żądań (JS → konto gościa → dane lotu), czym zajmują się dalsze kroki.
+
+### 5. Fonty
+Fonty były już na własnym serwerze (`@fontsource-variable`, `font-display: swap`), ale
+polski tekst ściągał oprócz podzbioru `latin` cały podzbiór `latin-ext` (Inter 85 KB,
+Plus Jakarta Sans 22 KB) dla 18 liter. `scripts/subset_fonts.py` (fontTools) tnie te same
+pliki fontsource:
+- `*-pl.woff2`: tylko ĄąĆćĘęŁłŃńŚśŹźŻż (3–4 KB),
+- `*-latin.woff2`: podzbiór `latin` z osią grubości ograniczoną do używanych wartości
+  (Inter 400–700, nagłówki 400–800): Inter 48 → 34 KB.
+
+Te same kształty liter (zrzut przed i po różni się o 2 piksele na 742 tys.). W `index.css`
+nowe ściany są zadeklarowane po fontsource'owych z tymi samymi deskryptorami, więc
+przeglądarka bierze je dla liter łacińskich i polskich, a pliki fontsource ładuje tylko dla
+rzadszych znaków. Wtyczka w `vite.config.ts` dodaje `<link rel="preload">` dla czterech
+plików (strona angielska bez dwóch polskich). Fonty: ok. 180 → 57 KB, zaczynają się pobierać
+razem z CSS zamiast po nim.
