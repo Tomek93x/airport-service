@@ -47,4 +47,5 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=20s \
 CMD ["gunicorn", "airport_api.wsgi:application", \
      "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", \
      "--worker-tmp-dir", "/dev/shm", "--no-control-socket", \
-     "--access-logfile", "-", "--forwarded-allow-ips", "*"]
+     "--access-logfile", "-", "--forwarded-allow-ips", "*", \
+     "--access-logformat", "%({x-forwarded-for}i)s %(h)s \"%(r)s\" %(s)s %(b)s %(M)sms \"%(a)s\""]
