@@ -1,6 +1,16 @@
-from django.db.models import Prefetch
+from datetime import time
+
+from django.db.models import DurationField, ExpressionWrapper, F, Prefetch
+from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    extend_schema,
+    extend_schema_view,
+)
 from rest_framework import viewsets, mixins, status
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
@@ -124,6 +134,55 @@ class AirplaneViewSet(viewsets.ModelViewSet):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+FLIGHT_ORDERING = {
+    "departure_time": ("departure_time", "id"),
+    "-departure_time": ("-departure_time", "-id"),
+    "tickets_available": ("tickets_available", "departure_time", "id"),
+    "-tickets_available": ("-tickets_available", "departure_time", "id"),
+    "duration": ("duration", "departure_time", "id"),
+}
+
+
+def parse_time(value, name):
+    try:
+        return time.fromisoformat(value)
+    except ValueError:
+        raise ValidationError({name: ["Use HH:MM."]})
+
+
+def parse_positive_int(value, name):
+    try:
+        number = int(value)
+    except ValueError:
+        number = -1
+    if number < 0:
+        raise ValidationError({name: ["Use a non-negative integer."]})
+    return number
+
+
+def flight_list_parameters():
+    def param(name, type_, description, enum=None):
+        return OpenApiParameter(
+            name, type_, OpenApiParameter.QUERY, description=description,
+            enum=enum,
+        )
+
+    return [
+        param("source", str, "Origin airport name contains (any case)."),
+        param("destination", str,
+              "Destination airport name contains (any case)."),
+        param("date", OpenApiTypes.DATE, "Departure date (UTC)."),
+        param("departure_after", str, "Departure at or after HH:MM (UTC)."),
+        param("departure_before", str,
+              "Departure at or before HH:MM (UTC)."),
+        param("min_seats", int, "At least this many free seats."),
+        param("upcoming", bool, "Only flights that have not departed."),
+        param("ordering", str, "Sort order (default: newest first).",
+              enum=list(FLIGHT_ORDERING)),
+    ]
+
+
+@extend_schema_view(list=extend_schema(parameters=flight_list_parameters()))
 class FlightViewSet(viewsets.ModelViewSet):
     queryset = Flight.objects.select_related(
         "route__source",
@@ -167,6 +226,40 @@ class FlightViewSet(viewsets.ModelViewSet):
                 departure_time__date=date
             )
 
+        if self.action == "list":
+            queryset = self.filter_list(queryset, self.request.query_params)
+
+        return queryset
+
+    @staticmethod
+    def filter_list(queryset, params):
+        """Search-page filters and sorting (all optional)."""
+        if params.get("departure_after"):
+            queryset = queryset.filter(departure_time__time__gte=parse_time(
+                params["departure_after"], "departure_after"
+            ))
+        if params.get("departure_before"):
+            queryset = queryset.filter(departure_time__time__lte=parse_time(
+                params["departure_before"], "departure_before"
+            ))
+        if params.get("min_seats"):
+            queryset = queryset.filter(
+                tickets_available__gte=parse_positive_int(
+                    params["min_seats"], "min_seats"
+                )
+            )
+        if params.get("upcoming") in ("1", "true", "True"):
+            queryset = queryset.filter(departure_time__gte=timezone.now())
+        ordering = params.get("ordering")
+        if ordering:
+            if ordering not in FLIGHT_ORDERING:
+                raise ValidationError(
+                    {"ordering": [f"One of: {', '.join(FLIGHT_ORDERING)}."]}
+                )
+            queryset = queryset.annotate(duration=ExpressionWrapper(
+                F("arrival_time") - F("departure_time"),
+                output_field=DurationField(),
+            )).order_by(*FLIGHT_ORDERING[ordering])
         return queryset
 
     def get_serializer_class(self):
@@ -192,6 +285,7 @@ class OrderViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
+    mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
     # Three queries for a page of orders, however many tickets it has:
@@ -226,3 +320,16 @@ class OrderViewSet(
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+    def perform_destroy(self, instance):
+        """Cancel an order: only while none of its flights has departed."""
+        now = timezone.now()
+        if any(
+            ticket.flight.departure_time <= now
+            for ticket in instance.tickets.all()
+        ):
+            raise ValidationError(
+                {"detail": "An order with a departed flight cannot be "
+                           "cancelled."}
+            )
+        instance.delete()

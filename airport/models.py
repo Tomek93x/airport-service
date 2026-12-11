@@ -17,6 +17,10 @@ def airplane_image_file_path(instance, filename):
 class Airport(models.Model):
     name = models.CharField(max_length=255)
     closest_big_city = models.CharField(max_length=255)
+    # IATA code and position: the frontend draws routes on a map.
+    code = models.CharField(max_length=3, blank=True, default="")
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -57,7 +61,7 @@ class Crew(models.Model):
         return f"{self.first_name} {self.last_name}"
 
     @property
-    def full_name(self):
+    def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}"
 
 
@@ -93,7 +97,7 @@ class Airplane(models.Model):
         return self.name
 
     @property
-    def capacity(self):
+    def capacity(self) -> int:
         return self.rows * self.seats_in_row
 
 
@@ -163,6 +167,7 @@ class Ticket(models.Model):
         on_delete=models.CASCADE,
         related_name="tickets"
     )
+    passenger_name = models.CharField(max_length=120, blank=True, default="")
 
     class Meta:
         unique_together = ("flight", "row", "seat")

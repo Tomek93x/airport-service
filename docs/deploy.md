@@ -9,7 +9,7 @@ tutaj są tylko kroki tej aplikacji.
 
 | Adres | Co | Przestrzeń nazw |
 |---|---|---|
-| https://airport.tomaszherman.eu | Airport Service (chart `deploy/helm/airport-service`, `values-prod.yaml`) | `airport` |
+| https://airport.tomaszherman.eu | frontend React; `/api`, `/api-auth`, `/admin`, `/static`, `/media`, `/swagger`, `/demo` → Django (chart `deploy/helm/airport-service`, `values-prod.yaml`) | `airport` |
 | (wewnętrznie) | baza `airport` i rola `airport` we wspólnym Postgresie | `infra` |
 
 Co trafia do klastra:
@@ -17,23 +17,30 @@ Co trafia do klastra:
 | Komponent | Zasób | Uwagi |
 |---|---|---|
 | Web (Django + gunicorn) | Deployment + Service | 2 workery × 2 wątki; `/health/` (liveness), `/ready/` (readiness: baza i migracje) |
+| Frontend (nginx) | Deployment + Service | pliki z `npm run build`, SPA fallback, CSP; `/healthz` |
+| Sprzątanie demo | CronJob co godzinę (`:17`) | `cleanup_guests --hours 24` (konta gości i ich rezerwacje), potem `seed_demo` |
 | Migracje | Job na każdą rewizję wydania | `migrate` i `seed_demo` (idempotentny); pody web czekają w init containerze (`wait_for_db --migrated`) |
 | Zdjęcia samolotów | PVC 1 GiB (`local-path`) | `helm.sh/resource-policy: keep`, przeżywa `helm uninstall` |
-| Ingress | Traefik | TLS z Let's Encrypt (cert-manager), przekierowanie HTTP → HTTPS |
+| Ingress | Traefik | TLS z Let's Encrypt (cert-manager), przekierowanie HTTP → HTTPS; ścieżki Django do web, reszta do frontendu (`frontend.djangoPaths`) |
 | Konfiguracja | ConfigMap | `ALLOWED_HOSTS` i `CSRF_TRUSTED_ORIGINS` wyliczane z `ingress.host` |
 | Sekrety | Secret `airport-service-secrets` | tworzony `kubectl`, nigdy w repo ani w values |
 
 Limity zasobów: web `requests` 50m CPU / 192 MiB, `limits` 384 MiB; Job migracji 50m / 128 MiB,
-limit 384 MiB; init container 10m / 64 MiB, limit 192 MiB. Kontenery działają bez roota
-(UID 10001), z systemem plików tylko do odczytu (`/tmp` to `emptyDir`) i bez capabilities.
+limit 384 MiB; init container 10m / 64 MiB, limit 192 MiB; frontend 10m / 24 MiB, limit
+64 MiB; CronJob 20m / 128 MiB, limit 384 MiB. Kontenery działają bez roota (Django UID 10001,
+nginx UID 101), z systemem plików tylko do odczytu (`/tmp` to `emptyDir`) i bez capabilities.
+`frontend.enabled=false` przywraca układ bez frontendu (Django odpowiada na `/`).
 
 ## Obraz
 CI (GitHub Actions) po zielonych testach na `main` publikuje:
-- `ghcr.io/tomek93x/airport-service:sha-<7 znaków commita>` (do wdrożeń);
-- `ghcr.io/tomek93x/airport-service:latest`.
+- `ghcr.io/tomek93x/airport-service:sha-<7 znaków commita>` (API, do wdrożeń) i `:latest`;
+- `ghcr.io/tomek93x/airport-service-frontend:sha-<7 znaków commita>` (nginx z buildem
+  frontendu) i `:latest`.
 
-Pakiet w GHCR jest publiczny (Packages → `airport-service` → Package settings → Change
-visibility), więc serwer pobiera obraz bez logowania.
+Oba obrazy z jednego commita mają ten sam tag, więc `--set image.tag=sha-<commit>` ustawia
+oba (`frontend.image.tag` domyślnie bierze `image.tag`). Pakiety w GHCR są publiczne
+(Packages → pakiet → Package settings → Change visibility), więc serwer pobiera obrazy bez
+logowania.
 
 ## Pierwsze wdrożenie
 Wszystko na serwerze (`ssh admin@tomaszherman.eu`); hasła generowane na miejscu, nie
@@ -81,8 +88,9 @@ helm rollback airport-service <rewizja> -n airport
 ```
 - Każda rewizja dostaje nowy Job migracji; nowy pod web przyjmuje ruch dopiero po migracji
   i udanym `/ready/` (`maxUnavailable: 0`, więc strona działa w trakcie wymiany).
-- `seed_demo` przy każdym wdrożeniu dokłada loty na brakujące dni; rozkład demo nie
-  „starzeje się”.
+- `seed_demo` przy każdym wdrożeniu i co godzinę (CronJob) dokłada loty na brakujące dni;
+  rozkład demo nie „starzeje się”. Ręczne uruchomienie sprzątania:
+  `kubectl -n airport create job --from=cronjob/airport-service-demo-reset demo-reset-now`.
 - Rollback nie cofa migracji: przy zmianie schematu najpierw `migrate airport <poprzednia>`
   na kopii bazy.
 

@@ -1,0 +1,44 @@
+{
+  "LHR": {
+    "title": "File:London, Tower Bridge -- 2016 -- 4676.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:London,_Tower_Bridge_--_2016_--_4676.jpg",
+    "author": "Dietmar Rabich",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "CDG": {
+    "title": "File:Paris - The Eiffel Tower in spring - 2307.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg",
+    "author": "Jorge Royan",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "FCO": {
+    "title": "File:Colosseum in Rome, Italy - April 2007.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg",
+    "author": "Diliff",
+    "licence": "CC BY-SA 2.5",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.5"
+  },
+  "BCN": {
+    "title": "File:Sagrada Familia March 2015-10a.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_March_2015-10a.jpg",
+    "author": "Alvesgaspar",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "AMS": {
+    "title": "File:Water reflection of canal houses at blue hour in Damrak Amsterdam the Netherlands.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Water_reflection_of_canal_houses_at_blue_hour_in_Damrak_Amsterdam_the_Netherlands.jpg",
+    "author": "Basile Morin",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "JFK": {
+    "title": "File:Lower Manhattan from Jersey City September 2020 panorama.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_September_2020_panorama.jpg",
+    "author": "King of Hearts",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0"
+  }
+}

@@ -14,6 +14,7 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.13"
+  NODE_VERSION: "24"
 
 jobs:
   lint:
@@ -74,6 +75,71 @@ jobs:
           MINIMUM_GREEN: 90
           MINIMUM_ORANGE: 75
 
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r ../requirements.txt
+      - run: npm ci
+      - name: OpenAPI schema and generated types are up to date
+        run: |
+          python ../manage.py spectacular --format openapi-json --validate --fail-on-warn --file openapi.json
+          npm run api:types
+          git diff --exit-code -- openapi.json src/api/schema.d.ts
+        env:
+          DEBUG: "1"
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npx vitest run --coverage --coverage.reporter=text-summary
+      - run: npm run build
+
+  e2e:
+    name: End-to-end (Playwright)
+    needs: [frontend]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r ../requirements.txt
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
+
   chart:
     name: Helm chart
     runs-on: ubuntu-latest
@@ -98,11 +164,14 @@ jobs:
           helm template airport deploy/helm/airport-service -f deploy/helm/values-prod.yaml > prod.yaml
           helm template airport deploy/helm/airport-service --set secrets.create=true \
             --set "secrets.values.SECRET_KEY=x" --set media.persistence=false > local.yaml
-          kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.31.0 prod.yaml local.yaml
+          helm template airport deploy/helm/airport-service --set frontend.enabled=false \
+            --set demoReset.enabled=false > api-only.yaml
+          kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.31.0 \
+            prod.yaml local.yaml api-only.yaml
 
   image:
     name: Docker image
-    needs: [lint, test, chart]
+    needs: [lint, test, chart, frontend, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -117,6 +186,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
       - id: meta
+        name: Tags for the API image
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
@@ -139,3 +209,30 @@ jobs:
             -e SECRET_KEY=smoke -e DATABASE_URL=sqlite:////tmp/db.sqlite3 airport-smoke
           for i in $(seq 1 20); do curl -fsS localhost:8000/health/ && break; sleep 1; done
           docker exec smoke id -u | grep -qx 10001
+      - id: meta-frontend
+        name: Tags for the frontend image
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}-frontend
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+      - name: Frontend image (nginx)
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          load: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+          tags: ${{ steps.meta-frontend.outputs.tags }}
+          labels: ${{ steps.meta-frontend.outputs.labels }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+      - name: Smoke test the frontend image (read-only root, SPA fallback, headers)
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        run: |
+          image=$(echo "${{ steps.meta-frontend.outputs.tags }}" | head -1)
+          docker run -d --name smoke-frontend --read-only --tmpfs /tmp -p 8080:8080 "$image"
+          for i in $(seq 1 20); do curl -fsS localhost:8080/healthz && break; sleep 1; done
+          curl -fsS localhost:8080/flights/42 | grep -q '<div id="root">'
+          curl -fsSI localhost:8080/ | grep -qi '^content-security-policy:'
+          docker exec smoke-frontend id -u | grep -qx 101

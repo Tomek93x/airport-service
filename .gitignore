@@ -9,11 +9,11 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
-parts/
+/lib/
+/lib64/
+/parts/
 sdist/
-var/
+/var/
 wheels/
 *.egg-info/
 .installed.cfg
@@ -52,3 +52,4 @@ Thumbs.db
 htmlcov/
 coverage.xml
 .pytest_cache/
+e2e.sqlite3

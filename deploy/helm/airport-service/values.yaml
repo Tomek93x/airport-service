@@ -36,6 +36,35 @@ ingress:
     clusterIssuer: letsencrypt-prod  # cert-manager issues the certificate
   annotations: {}
 
+# React frontend (nginx). With it enabled the Ingress sends "/" here and only the Django
+# paths below to the web pods; disabled, Django answers everything (its own landing page).
+frontend:
+  enabled: true
+  image:
+    repository: ghcr.io/tomek93x/airport-service-frontend
+    tag: ""  # defaults to image.tag: CI builds both images from the same commit
+  replicas: 1
+  resources:
+    requests: {cpu: 10m, memory: 24Mi}
+    limits: {memory: 64Mi}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 101  # nginx in nginxinc/nginx-unprivileged
+    runAsGroup: 101
+    seccompProfile: {type: RuntimeDefault}
+  djangoPaths: [/api, /api-auth, /admin, /static, /media, /swagger, /demo]
+
+# Demo housekeeping: guest accounts (and their bookings) are deleted after guestTtlHours,
+# and the idempotent seed keeps two weeks of upcoming flights in the timetable.
+demoReset:
+  enabled: true
+  schedule: "17 * * * *"  # hourly
+  guestTtlHours: 24
+  seedDays: 14
+  resources:
+    requests: {cpu: 20m, memory: 128Mi}
+    limits: {memory: 384Mi}
+
 web:
   replicas: 1
   resources:
