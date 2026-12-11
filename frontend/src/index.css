@@ -1,0 +1,158 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system: a modern airline look. Deep navy surfaces in the dark theme, an indigo
+ * primary (same as the API landing page and the portfolio), a warm amber accent for
+ * highlights and the selected seat. Colors are OKLCH; every text/background pair used in
+ * the UI meets WCAG AA contrast.
+ */
+:root {
+  --radius: 0.875rem;
+  --background: oklch(0.985 0.004 264);
+  --foreground: oklch(0.21 0.03 265);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.03 265);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.03 265);
+  --primary: oklch(0.47 0.22 270);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.955 0.015 264);
+  --secondary-foreground: oklch(0.27 0.06 268);
+  --muted: oklch(0.955 0.01 264);
+  --muted-foreground: oklch(0.47 0.03 265);
+  --accent: oklch(0.94 0.03 268);
+  --accent-foreground: oklch(0.3 0.12 270);
+  --destructive: oklch(0.55 0.21 27);
+  --border: oklch(0.91 0.012 264);
+  --input: oklch(0.89 0.015 264);
+  --ring: oklch(0.55 0.2 270);
+  --highlight: oklch(0.8 0.16 75);
+  --highlight-foreground: oklch(0.25 0.06 60);
+  --success: oklch(0.52 0.13 155);
+  --seat-free: oklch(0.97 0.01 264);
+  --seat-taken: oklch(0.86 0.01 264);
+  --hero-from: oklch(0.32 0.14 272);
+  --hero-to: oklch(0.5 0.2 262);
+  /* chart series: validated for CVD separation and 3:1 contrast (dataviz validator) */
+  --chart-1: #4f46e5;
+  --chart-2: #c2620a;
+  --chart-3: oklch(0.6 0.13 200);
+  --chart-4: oklch(0.6 0.17 330);
+  --chart-5: oklch(0.62 0.13 155);
+}
+
+.dark {
+  --background: oklch(0.16 0.03 265);
+  --foreground: oklch(0.96 0.01 264);
+  --card: oklch(0.2 0.035 265);
+  --card-foreground: oklch(0.96 0.01 264);
+  --popover: oklch(0.2 0.035 265);
+  --popover-foreground: oklch(0.96 0.01 264);
+  --primary: oklch(0.68 0.16 272);
+  --primary-foreground: oklch(0.15 0.04 268);
+  --secondary: oklch(0.26 0.04 265);
+  --secondary-foreground: oklch(0.94 0.01 264);
+  --muted: oklch(0.25 0.03 265);
+  --muted-foreground: oklch(0.74 0.03 265);
+  --accent: oklch(0.28 0.06 268);
+  --accent-foreground: oklch(0.92 0.04 270);
+  --destructive: oklch(0.68 0.19 25);
+  --border: oklch(0.3 0.035 265);
+  --input: oklch(0.33 0.04 265);
+  --ring: oklch(0.68 0.16 272);
+  --highlight: oklch(0.82 0.15 78);
+  --highlight-foreground: oklch(0.22 0.05 60);
+  --success: oklch(0.72 0.14 155);
+  --seat-free: oklch(0.27 0.04 265);
+  --seat-taken: oklch(0.36 0.02 265);
+  --hero-from: oklch(0.2 0.07 270);
+  --hero-to: oklch(0.33 0.13 266);
+  --chart-1: #7c83f0;
+  --chart-2: #c98614;
+  --chart-3: oklch(0.72 0.12 200);
+  --chart-4: oklch(0.72 0.15 330);
+  --chart-5: oklch(0.72 0.13 155);
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, sans-serif;
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 12px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-success: var(--success);
+  --color-seat-free: var(--seat-free);
+  --color-seat-taken: var(--seat-taken);
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+/* Dark map without a second tile provider: invert the OSM tiles, keep hues. */
+.dark .route-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6);
+}
+.route-map .leaflet-container {
+  background: var(--muted);
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

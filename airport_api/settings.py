@@ -197,6 +197,9 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Airport flight tracking and booking system",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Separate request components (without read-only fields), so clients
+    # generated from the schema type request bodies correctly.
+    "COMPONENT_SPLIT_REQUEST": True,
     "SWAGGER_UI_FAVICON_HREF": STATIC_URL + "airport/favicon.svg",
 }
 
