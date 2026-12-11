@@ -6,6 +6,12 @@ import type { Destination } from '@/data/destinations'
 import { revealClasses, useInView } from '@/lib/inView'
 import { writeSearch } from '@/lib/searchParams'
 
+// Card width: one column on phones, two from 640 px, three in the 72rem container from 1024 px.
+const SIZES =
+  '(min-width: 1024px) 363px, (min-width: 640px) calc(50vw - 1.5rem), calc(100vw - 2rem)'
+const srcSet = (image: string, format: 'avif' | 'webp') =>
+  `${image}-480.${format} 480w, ${image}.${format} 800w`
+
 export function DestinationCard({
   destination,
   index,
@@ -27,17 +33,22 @@ export function DestinationCard({
         to={`/flights?${writeSearch({ from: 'WAW', to: destination.code })}`}
         className="block focus-visible:outline-offset-[-4px]"
       >
-        <img
-          src={destination.image}
-          srcSet={`${destination.image.replace('.webp', '-480.webp')} 480w, ${destination.image} 800w`}
-          sizes="(min-width: 1024px) 368px, (min-width: 640px) 50vw, 100vw"
-          alt=""
-          width={800}
-          height={520}
-          loading="lazy"
-          decoding="async"
-          className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
+        {/* AVIF where supported (about 40% smaller), WebP otherwise. */}
+        <picture>
+          <source type="image/avif" srcSet={srcSet(destination.image, 'avif')} sizes={SIZES} />
+          <img
+            src={`${destination.image}.webp`}
+            srcSet={srcSet(destination.image, 'webp')}
+            sizes={SIZES}
+            alt=""
+            width={800}
+            height={520}
+            loading="lazy"
+            decoding="async"
+            fetchPriority="low"
+            className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        </picture>
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-4 text-white">
           <div>

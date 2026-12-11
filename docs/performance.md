@@ -52,6 +52,7 @@ Wydajność (mediana z 3 przebiegów) i LCP po każdym kroku:
 | stan wyjściowy | 75 (LCP 5,4 s) | 75 (4,2 s) | 65 (5,2 s) |
 | 1. prerendering strony głównej | 79 (5,3 s) | 75 (4,4 s) | 68 (5,0 s) |
 | 2–3. podział kodu, analiza bundla | 81 (4,9 s) | 76 (4,2 s) | 68 (5,3 s) |
+| 4. obrazy | 82 (4,5 s) | 74 (4,2 s) | 63 (5,0 s) |
 
 ### 1. Prerendering strony głównej
 - `vite build --ssr src/prerender.tsx` i `scripts/prerender.mjs` renderują `/` do HTML
@@ -88,3 +89,17 @@ gzip i brotli) do `frontend/bundle-stats.html`. Główny plik: 221 → 199 KB po
 React DOM, rdzeń routera danych (`createBrowserRouter`: obsługa błędów tras, przywracanie
 przewinięcia), i18next, TanStack Query, `tailwind-merge` oraz Radix Select i Dropdown Menu
 (formularz wyszukiwania i menu w nagłówku). Usunięta nieużywana zależność `cn`.
+
+### 4. Obrazy
+- Zdjęcia kierunków w `<picture>`: AVIF (ok. 40% mniej bajtów niż WebP przy podobnym
+  wyglądzie), WebP jako zapas; po 480 i 800 px, `sizes` liczone z faktycznej szerokości kart
+  w siatce. `loading="lazy"`, `fetchpriority="low"`, wymiary w atrybutach i `aspect-ratio`
+  w CSS, więc nic się nie przesuwa (CLS 0). Strona główna: 829 → 687 KB.
+- `scripts/fetch_destination_images.py --same` koduje od nowa te same zdjęcia z Wikimedia
+  Commons (z zapisanych stron plików), więc wygląd i podpisy autorów się nie zmieniają.
+- Mapa trasy: `detectRetina` w Leaflet. Na ekranach o gęstości powyżej 1 bierze kafelki
+  o poziom bliższe w połowie rozmiaru, więc 256-pikselowe kafelki nie są rozciągane: znika
+  ostrzeżenie `image-size-responsive` (dobre praktyki 96 → 100), a mapa jest ostrzejsza.
+  Kosztem jest więcej kafelków (ok. 450 KB), pobieranych po wyświetleniu treści.
+- Wyniki strony lotu skaczą między przebiegami (TBT 470–1080 ms): liczy się tu głównie
+  wykonanie JS i łańcuch żądań (JS → konto gościa → dane lotu), czym zajmują się dalsze kroki.

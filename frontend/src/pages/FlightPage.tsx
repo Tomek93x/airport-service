@@ -183,8 +183,11 @@ export default function FlightPage() {
                 <img
                   src={airplane.image}
                   alt={airplane.name}
+                  width={640}
+                  height={360}
                   className="aspect-video w-full rounded-lg object-cover"
                   loading="lazy"
+                  decoding="async"
                 />
               )}
               <p className="font-semibold">{airplane.name}</p>

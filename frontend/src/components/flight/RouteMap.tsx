@@ -54,7 +54,9 @@ export default function RouteMap({
         attributionControl
         keyboard
       >
-        <TileLayer url={TILES} attribution={ATTRIBUTION} maxZoom={10} />
+        {/* detectRetina: zoom+1 tiles at half size on dense screens, so the 256 px tiles are
+            not upscaled (Lighthouse image-size-responsive; also sharper on phones). */}
+        <TileLayer url={TILES} attribution={ATTRIBUTION} maxZoom={10} detectRetina />
         <Polyline
           positions={path}
           pathOptions={{ color: 'var(--primary)', weight: 3, dashArray: '8 8', opacity: 0.9 }}

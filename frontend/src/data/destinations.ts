@@ -4,6 +4,7 @@ export interface Destination {
   code: keyof typeof credits
   city: { pl: string; en: string }
   country: { pl: string; en: string }
+  /** Path without size and extension: `${image}.avif`, `${image}-480.webp`... */
   image: string
   credit: (typeof credits)[keyof typeof credits]
 }
@@ -18,7 +19,7 @@ const make = (
   code,
   city: { pl: cityPl, en: cityEn },
   country: { pl: countryPl, en: countryEn },
-  image: `/destinations/${code.toLowerCase()}.webp`,
+  image: `/destinations/${code.toLowerCase()}`,
   credit: credits[code],
 })
 
