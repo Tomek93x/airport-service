@@ -3,6 +3,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Count, F
 from django.utils.text import slugify
 
 
@@ -96,6 +97,17 @@ class Airplane(models.Model):
         return self.rows * self.seats_in_row
 
 
+class FlightQuerySet(models.QuerySet):
+    def with_tickets_available(self):
+        """Annotate free seats in the same query (no query per flight)."""
+        return self.annotate(
+            tickets_available=(
+                F("airplane__rows") * F("airplane__seats_in_row")
+                - Count("tickets")
+            )
+        )
+
+
 class Flight(models.Model):
     route = models.ForeignKey(
         Route,
@@ -110,6 +122,8 @@ class Flight(models.Model):
     departure_time = models.DateTimeField()
     arrival_time = models.DateTimeField()
     crew = models.ManyToManyField(Crew, related_name="flights")
+
+    objects = FlightQuerySet.as_manager()
 
     class Meta:
         ordering = ["-departure_time"]

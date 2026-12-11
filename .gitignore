@@ -46,3 +46,9 @@ Thumbs.db
 
 # Environment variables
 .env
+
+# Tests
+.coverage
+htmlcov/
+coverage.xml
+.pytest_cache/

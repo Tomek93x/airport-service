@@ -1,7 +1,7 @@
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
+from django.views.static import serve
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -12,7 +12,14 @@ from drf_spectacular.views import (
     SpectacularRedocView,
 )
 
+from airport import pages
+
 urlpatterns = [
+    path("", pages.home, name="home"),
+    path("demo/", pages.demo_login, name="demo-login"),
+    path("health/", pages.health, name="health"),
+    path("ready/", pages.ready, name="ready"),
+    path("api-auth/", include("rest_framework.urls")),
     path("admin/", admin.site.urls),
     path("api/airport/", include("airport.urls", namespace="airport")),
     path(
@@ -36,4 +43,14 @@ urlpatterns = [
         SpectacularRedocView.as_view(url_name="schema"),
         name="redoc"
     ),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+]
+
+if settings.SERVE_MEDIA:
+    # Uploaded airplane images (django.conf.urls.static works only in DEBUG).
+    urlpatterns += [
+        re_path(
+            r"^media/(?P<path>.*)$",
+            serve,
+            {"document_root": settings.MEDIA_ROOT},
+        ),
+    ]

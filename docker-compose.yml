@@ -1,5 +1,5 @@
-version: "3.8"
-
+# Local development: Postgres, migrations, demo data and the dev server with
+# code reload. http://localhost:8000 ("Wypróbuj demo" logs in to the demo).
 services:
   app:
     build:
@@ -7,29 +7,36 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ./:/app
-      - dev-static-data:/vol/web
+      - ./airport:/app/airport
+      - ./airport_api:/app/airport_api
+      - dev-media:/vol/web/media
     command: >
-      sh -c "python manage.py migrate &&
+      sh -c "python manage.py wait_for_db &&
+             python manage.py migrate &&
+             python manage.py seed_demo &&
              python manage.py runserver 0.0.0.0:8000"
     environment:
-      - DB_HOST=db
-      - DB_NAME=devdb
-      - DB_USER=devuser
-      - DB_PASS=changeme
+      - DATABASE_URL=postgresql://devuser:changeme@db:5432/devdb
       - DEBUG=1
+      - ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   db:
-    image: postgres:13-alpine
+    image: postgres:17-alpine
     volumes:
       - dev-db-data:/var/lib/postgresql/data
     environment:
       - POSTGRES_DB=devdb
       - POSTGRES_USER=devuser
       - POSTGRES_PASSWORD=changeme
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devuser -d devdb"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
 
 volumes:
   dev-db-data:
-  dev-static-data:
+  dev-media:

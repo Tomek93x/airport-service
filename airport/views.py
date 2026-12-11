@@ -1,4 +1,4 @@
-from django.db.models import F, Count
+from django.db.models import Prefetch
 from rest_framework import viewsets, mixins, status
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
@@ -12,8 +12,10 @@ from airport.models import (
     AirplaneType,
     Airplane,
     Flight,
-    Order
+    Order,
+    Ticket
 )
+from airport.permissions import ReadOnlyForDemoUser
 from airport.serializers import (
     AirportSerializer,
     RouteSerializer,
@@ -40,13 +42,13 @@ class AirportViewSet(
 ):
     queryset = Airport.objects.all()
     serializer_class = AirportSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, ReadOnlyForDemoUser)
 
 
 class RouteViewSet(viewsets.ModelViewSet):
     queryset = Route.objects.select_related("source", "destination")
     serializer_class = RouteSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, ReadOnlyForDemoUser)
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -58,7 +60,7 @@ class RouteViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ["create", "update", "partial_update", "destroy"]:
             return [IsAdminUser()]
-        return [IsAuthenticated()]
+        return [IsAuthenticated(), ReadOnlyForDemoUser()]
 
 
 class CrewViewSet(
@@ -68,7 +70,7 @@ class CrewViewSet(
 ):
     queryset = Crew.objects.all()
     serializer_class = CrewSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, ReadOnlyForDemoUser)
 
 
 class AirplaneTypeViewSet(
@@ -78,13 +80,13 @@ class AirplaneTypeViewSet(
 ):
     queryset = AirplaneType.objects.all()
     serializer_class = AirplaneTypeSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, ReadOnlyForDemoUser)
 
 
 class AirplaneViewSet(viewsets.ModelViewSet):
     queryset = Airplane.objects.select_related("airplane_type")
     serializer_class = AirplaneSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, ReadOnlyForDemoUser)
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -96,9 +98,13 @@ class AirplaneViewSet(viewsets.ModelViewSet):
         return AirplaneSerializer
 
     def get_permissions(self):
-        if self.action in ["create", "update", "partial_update", "destroy"]:
+        # upload_image is listed here too: this method replaces the
+        # permission_classes passed to @action.
+        if self.action in [
+            "create", "update", "partial_update", "destroy", "upload_image"
+        ]:
             return [IsAdminUser()]
-        return [IsAuthenticated()]
+        return [IsAuthenticated(), ReadOnlyForDemoUser()]
 
     @action(
         methods=["POST"],
@@ -123,21 +129,23 @@ class FlightViewSet(viewsets.ModelViewSet):
         "route__source",
         "route__destination",
         "airplane__airplane_type"
-    ).prefetch_related("crew")
+    )
     serializer_class = FlightSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, ReadOnlyForDemoUser)
 
     def get_queryset(self):
         queryset = self.queryset
 
-        # Add tickets_available annotation for list view
+        # Free seats are counted in the list query itself; crew and taken
+        # places are only shown (and fetched) on the detail page.
         if self.action == "list":
-            queryset = queryset.annotate(
-                tickets_available=(
-                    F("airplane__rows") * F("airplane__seats_in_row")
-                    - Count("tickets")
-                )
+            # GROUP BY drops Meta.ordering: order explicitly, or pages
+            # of the list are not stable.
+            queryset = queryset.with_tickets_available().order_by(
+                *Flight._meta.ordering, "id"
             )
+        elif self.action == "retrieve":
+            queryset = queryset.prefetch_related("crew", "tickets")
 
         # Filtering
         source = self.request.query_params.get("source")
@@ -171,7 +179,7 @@ class FlightViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ["create", "update", "partial_update", "destroy"]:
             return [IsAdminUser()]
-        return [IsAuthenticated()]
+        return [IsAuthenticated(), ReadOnlyForDemoUser()]
 
 
 class OrderPagination(PageNumberPagination):
@@ -186,14 +194,27 @@ class OrderViewSet(
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
 ):
+    # Three queries for a page of orders, however many tickets it has:
+    # orders, their tickets, and the tickets' flights with route, airplane
+    # and the free-seat count joined in.
     queryset = Order.objects.prefetch_related(
-        "tickets__flight__route__source",
-        "tickets__flight__route__destination",
-        "tickets__flight__airplane"
+        Prefetch(
+            "tickets",
+            queryset=Ticket.objects.prefetch_related(
+                Prefetch(
+                    "flight",
+                    queryset=Flight.objects.select_related(
+                        "route__source",
+                        "route__destination",
+                        "airplane",
+                    ).with_tickets_available(),
+                )
+            ),
+        )
     )
     serializer_class = OrderSerializer
     pagination_class = OrderPagination
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, ReadOnlyForDemoUser)
 
     def get_queryset(self):
         return self.queryset.filter(user=self.request.user)

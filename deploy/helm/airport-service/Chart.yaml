@@ -1,0 +1,9 @@
+apiVersion: v2
+name: airport-service
+description: Airport Service - Django REST API for flights and seat booking (gunicorn, shared PostgreSQL)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/Tomek93x/airport-service
+sources:
+  - https://github.com/Tomek93x/airport-service
