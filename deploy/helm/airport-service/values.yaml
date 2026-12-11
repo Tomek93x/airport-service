@@ -1,0 +1,71 @@
+# Airport Service Helm chart. Secrets never go into this file: see `secrets` below and
+# docs/deploy.md.
+
+image:
+  repository: ghcr.io/tomek93x/airport-service
+  tag: ""  # defaults to the chart appVersion; use the commit SHA tag from CI for real deploys
+  pullPolicy: IfNotPresent
+imagePullSecrets: []  # e.g. [{name: ghcr}] while the GHCR package is private
+
+# Non-secret settings, passed to the web pods and the migration job as environment
+# variables. ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS are derived from ingress.host.
+config:
+  DEBUG: "0"
+  BEHIND_HTTPS_PROXY: "1"  # Traefik terminates TLS: trust X-Forwarded-Proto, secure cookies
+  NUM_PROXIES: "1"         # client IP for the throttles from X-Forwarded-For (Traefik)
+  SECURE_HSTS_SECONDS: "3600"
+  MEDIA_ROOT: /vol/web/media
+  THROTTLE_ANON: 100/day
+  THROTTLE_USER: 1000/day
+
+secrets:
+  # Name of a Secret created with kubectl (docs/deploy.md). Keys read from it:
+  #   SECRET_KEY (required), DATABASE_URL (required, postgresql://user:pass@host:5432/db).
+  existingSecret: airport-service-secrets
+  # Local testing only (k3d): render a Secret from these values. Never commit real values.
+  create: false
+  values: {}
+
+ingress:
+  enabled: true
+  className: traefik  # the ingress controller bundled with k3s
+  host: airport.example.com
+  tls:
+    enabled: true
+    secretName: airport-service-tls
+    clusterIssuer: letsencrypt-prod  # cert-manager issues the certificate
+  annotations: {}
+
+web:
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 192Mi}
+    limits: {memory: 384Mi}
+
+media:
+  # Uploaded airplane images. local-path (k3s default) keeps them on the node's disk.
+  persistence: true
+  size: 1Gi
+  storageClass: ""
+
+migrations:
+  # A Job per release revision: `migrate`, then the idempotent demo seed. The web pods
+  # wait in an init container until the schema is at the revision their image expects.
+  seed: true
+  seedDays: 14
+  ttlSecondsAfterFinished: 86400
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 384Mi}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile: {type: RuntimeDefault}
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}

@@ -1,0 +1,9 @@
+# Production values for airport.tomaszherman.eu on the shared-infra server (docs/deploy.md).
+# Secrets (SECRET_KEY, DATABASE_URL to the shared Postgres) come from the Secret
+# airport-service-secrets, created with kubectl.
+ingress:
+  host: airport.tomaszherman.eu
+  tls:
+    clusterIssuer: letsencrypt-prod
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: infra-redirect-https@kubernetescrd

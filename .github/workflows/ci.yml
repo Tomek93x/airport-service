@@ -73,3 +73,69 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           MINIMUM_GREEN: 90
           MINIMUM_ORANGE: 75
+
+  chart:
+    name: Helm chart
+    runs-on: ubuntu-latest
+    env:
+      KUBECONFORM_VERSION: v0.6.7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+      - name: Install kubeconform
+        run: |
+          url="https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}"
+          curl -sSfL "$url/kubeconform-linux-amd64.tar.gz" | sudo tar -xz -C /usr/local/bin kubeconform
+      - name: Lint the chart (defaults, production values, local-test variant)
+        run: |
+          helm lint deploy/helm/airport-service
+          helm lint deploy/helm/airport-service -f deploy/helm/values-prod.yaml
+          helm lint deploy/helm/airport-service --set secrets.create=true --set media.persistence=false
+      - name: Validate the rendered manifests against the Kubernetes schemas
+        run: |
+          helm template airport deploy/helm/airport-service -f deploy/helm/values-prod.yaml > prod.yaml
+          helm template airport deploy/helm/airport-service --set secrets.create=true \
+            --set "secrets.values.SECRET_KEY=x" --set media.persistence=false > local.yaml
+          kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.31.0 prod.yaml local.yaml
+
+  image:
+    name: Docker image
+    needs: [lint, test, chart]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test the image (read-only root, non-root user)
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        run: |
+          docker build -t airport-smoke .
+          docker run -d --name smoke --read-only --tmpfs /tmp -p 8000:8000 \
+            -e SECRET_KEY=smoke -e DATABASE_URL=sqlite:////tmp/db.sqlite3 airport-smoke
+          for i in $(seq 1 20); do curl -fsS localhost:8000/health/ && break; sleep 1; done
+          docker exec smoke id -u | grep -qx 10001

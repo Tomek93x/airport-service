@@ -1,0 +1,10 @@
+Airport Service {{ .Chart.AppVersion }} (image {{ include "airport.image" . }})
+
+  kubectl -n {{ .Release.Namespace }} get pods          # web Running, migrate-{{ .Release.Revision }} Completed
+  kubectl -n {{ .Release.Namespace }} logs job/{{ include "airport.fullname" . }}-migrate-{{ .Release.Revision }} -c migrate
+{{- if .Values.ingress.enabled }}
+  curl -I {{ if .Values.ingress.tls.enabled }}https{{ else }}http{{ end }}://{{ .Values.ingress.host }}/health/
+{{- end }}
+
+Administrator account:
+  kubectl -n {{ .Release.Namespace }} exec -it deploy/{{ include "airport.fullname" . }}-web -- python manage.py createsuperuser

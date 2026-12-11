@@ -1,0 +1,17 @@
+{{- if .Values.media.persistence }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "airport.fullname" . }}-media
+  labels: {{- include "airport.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep  # uploaded images survive `helm uninstall`
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.media.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.media.size }}
+{{- end }}
