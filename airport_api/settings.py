@@ -65,7 +65,9 @@ ROOT_URLCONF = "airport_api.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        # Project templates first: they override third-party ones
+        # (rest_framework/api.html adds the favicon).
+        "DIRS": [BASE_DIR / "airport_api" / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -124,7 +126,7 @@ USE_I18N = True
 
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = Path(os.environ.get("STATIC_ROOT", BASE_DIR / "staticfiles"))
 
 MEDIA_URL = "/media/"
@@ -132,6 +134,9 @@ MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
 # Uploaded airplane images are served by Django itself (small demo
 # volume); a bigger deployment would put them in object storage.
 SERVE_MEDIA = env_bool("SERVE_MEDIA", True)
+
+# Files served at the site root (favicon.ico, asked for by ReDoc and admin).
+WHITENOISE_ROOT = BASE_DIR / "airport_api" / "root"
 
 STORAGES = {
     "default": {
@@ -191,6 +196,7 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Airport flight tracking and booking system",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "SWAGGER_UI_FAVICON_HREF": STATIC_URL + "airport/favicon.svg",
 }
 
 CORS_ALLOWED_ORIGINS = env_list(

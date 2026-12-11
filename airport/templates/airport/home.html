@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="pl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Airport Service · REST API lotów i rezerwacji</title>
   <meta name="description" content="Airport Service: REST API w Django do zarządzania lotniskami, lotami i rezerwacją miejsc. Demo tylko do odczytu.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈</text></svg>">
+  <link rel="icon" href="{% static 'airport/favicon.svg' %}" type="image/svg+xml">
   <style>
     :root {
       --bg: #f7f7fb; --surface: #ffffff; --text: #1c1d26; --muted: #5b5e70;

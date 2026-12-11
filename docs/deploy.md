@@ -87,25 +87,20 @@ helm rollback airport-service <rewizja> -n airport
   na kopii bazy.
 
 ## Adres klienta i limity zapytań
-Usługa Traefika w k3s ma `externalTrafficPolicy: Cluster`, więc load balancer k3s (svclb)
-podmienia adres źródłowy: w `X-Forwarded-For` aplikacja widzi `10.42.0.1` dla każdego
-odwiedzającego (widać to w logu: pierwsze pole linii gunicorna). Limity „per IP” (konto demo,
-anonimowe `/api/schema/` i `/api/token/`) są przez to wspólne dla wszystkich, dlatego
-`values-prod.yaml` ustawia limity minutowe zamiast dobowych.
+Limity zapytań działają per odwiedzający: goście `100/day` na adres IP, zalogowani
+`1000/day` na użytkownika, a wspólne konto demo `1000/day` na adres IP (`THROTTLE_ANON`,
+`THROTTLE_USER` w `values.yaml`).
 
-Prawdziwe IP klientów (dla wszystkich aplikacji na serwerze, także JobRadar) daje
-`externalTrafficPolicy: Local`, bezpieczne na jednym węźle:
+To wymaga, żeby do aplikacji docierał prawdziwy adres. Traefik z k3s ma
+`externalTrafficPolicy: Local` (`HelmChartConfig` w
+[`deploy/infra/traefik-config.yaml` w repozytorium JobRadar](https://github.com/Tomek93x/jobradar/blob/main/deploy/infra/traefik-config.yaml)).
+Przy domyślnym `Cluster` load balancer k3s (svclb) podmieniał adres źródłowy i każdy
+odwiedzający był widoczny jako `10.42.0.1`, więc limity „per IP” były wspólne dla wszystkich.
+
+Sprawdzenie: pierwsze pole linii logu gunicorna to `X-Forwarded-For`, czyli adres
+odwiedzającego, a nie `10.42.0.1`:
 ```bash
-kubectl apply -f - <<'EOF'
-apiVersion: helm.cattle.io/v1
-kind: HelmChartConfig
-metadata: {name: traefik, namespace: kube-system}
-spec:
-  valuesContent: |-
-    service:
-      spec:
-        externalTrafficPolicy: Local
-EOF
+kubectl -n airport logs deploy/airport-service-web -c web --since=5m | grep -v kube-probe | tail
 ```
 
 ## Sekrety po wdrożeniu
