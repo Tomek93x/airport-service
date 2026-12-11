@@ -1,17 +1,36 @@
-import { lazy } from 'react'
+import { lazy, type ComponentType } from 'react'
 import type { RouteObject } from 'react-router'
 
 import { Layout } from '@/components/layout/Layout'
 import { RouteError } from '@/pages/RouteError'
 import HomePage from '@/pages/HomePage'
 
+/** A lazy page with Framer Motion: the page and the animation engine load in parallel. */
+function withMotion(load: () => Promise<{ default: ComponentType }>) {
+  return lazy(async () => {
+    const [{ default: Page }, { MotionProvider }] = await Promise.all([
+      load(),
+      import('@/components/common/MotionProvider'),
+    ])
+    return {
+      default: function AnimatedPage() {
+        return (
+          <MotionProvider>
+            <Page />
+          </MotionProvider>
+        )
+      },
+    }
+  })
+}
+
 // The home page ships in the main bundle (and is prerendered); the rest (map, charts,
-// seat map) loads on demand.
-const SearchPage = lazy(() => import('@/pages/SearchPage'))
-const FlightPage = lazy(() => import('@/pages/FlightPage'))
-const BookingPage = lazy(() => import('@/pages/BookingPage'))
-const TripsPage = lazy(() => import('@/pages/TripsPage'))
-const StatsPage = lazy(() => import('@/pages/StatsPage'))
+// seat map, animations) loads on demand.
+const SearchPage = withMotion(() => import('@/pages/SearchPage'))
+const FlightPage = withMotion(() => import('@/pages/FlightPage'))
+const BookingPage = withMotion(() => import('@/pages/BookingPage'))
+const TripsPage = withMotion(() => import('@/pages/TripsPage'))
+const StatsPage = withMotion(() => import('@/pages/StatsPage'))
 const LoginPage = lazy(() => import('@/pages/LoginPage'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
 

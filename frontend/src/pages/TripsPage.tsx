@@ -2,7 +2,7 @@ import { Loader2, Ticket, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 
 import { useCancelOrder, useOrders } from '@/api/hooks'
 import type { Order } from '@/api/types'

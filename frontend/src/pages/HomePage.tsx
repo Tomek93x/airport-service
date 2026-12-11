@@ -1,9 +1,8 @@
-import { m } from 'framer-motion'
 import { BookOpenText, MapPinned, Search, Sparkles, Ticket } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/auth/useAuth'
@@ -13,6 +12,7 @@ import { DestinationCard } from '@/components/home/DestinationCard'
 import { SearchForm } from '@/components/search/SearchForm'
 import { Button } from '@/components/ui/button'
 import { DESTINATIONS } from '@/data/destinations'
+import { revealClasses, useInView } from '@/lib/inView'
 import { writeSearch } from '@/lib/searchParams'
 
 const STEPS = [
@@ -97,24 +97,8 @@ export default function HomePage() {
           </h2>
           <p className="mt-2 max-w-3xl text-muted-foreground">{t('home.howLead')}</p>
           <ol className="mt-8 grid gap-4 md:grid-cols-3">
-            {STEPS.map(({ key, icon: Icon }, index) => (
-              <m.li
-                key={key}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.08 }}
-                className="rounded-2xl border bg-card p-6"
-              >
-                <span className="mb-4 flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
-                    <Icon className="size-5" aria-hidden />
-                  </span>
-                  <span className="font-mono text-sm text-muted-foreground">0{index + 1}</span>
-                </span>
-                <h3 className="text-lg font-semibold">{t(`home.steps.${key}.title`)}</h3>
-                <p className="mt-1 text-muted-foreground">{t(`home.steps.${key}.body`)}</p>
-              </m.li>
+            {STEPS.map(({ key, icon }, index) => (
+              <Step key={key} stepKey={key} icon={icon} index={index} />
             ))}
           </ol>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -138,7 +122,36 @@ export default function HomePage() {
   )
 }
 
-/** Dotted world-ish grid and a dashed flight path; decorative only. */
+function Step({
+  stepKey,
+  icon: Icon,
+  index,
+}: {
+  stepKey: (typeof STEPS)[number]['key']
+  icon: (typeof STEPS)[number]['icon']
+  index: number
+}) {
+  const { t } = useTranslation()
+  const [ref, inView] = useInView<HTMLLIElement>()
+  return (
+    <li
+      ref={ref}
+      style={{ transitionDelay: `${index * 80}ms` }}
+      className={`rounded-2xl border bg-card p-6 ${revealClasses(inView)}`}
+    >
+      <span className="mb-4 flex items-center gap-3">
+        <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
+          <Icon className="size-5" aria-hidden />
+        </span>
+        <span className="font-mono text-sm text-muted-foreground">0{index + 1}</span>
+      </span>
+      <h3 className="text-lg font-semibold">{t(`home.steps.${stepKey}.title`)}</h3>
+      <p className="mt-1 text-muted-foreground">{t(`home.steps.${stepKey}.body`)}</p>
+    </li>
+  )
+}
+
+/** Dotted world-ish grid and a flight path drawn across the hero; decorative only. */
 function HeroBackdrop() {
   return (
     <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-40" aria-hidden>
@@ -148,16 +161,14 @@ function HeroBackdrop() {
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill="url(#hero-dots)" />
-      <m.path
+      <path
         d="M -40 360 C 300 80, 700 60, 1400 220"
+        pathLength={1}
         fill="none"
         stroke="white"
         strokeOpacity="0.5"
         strokeWidth="2"
-        strokeDasharray="6 10"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ duration: 2.2, ease: 'easeInOut' }}
+        className="animate-draw"
       />
     </svg>
   )

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 
+import { MotionProvider } from '@/components/common/MotionProvider'
 import { createQueryClient } from '@/lib/queryClient'
 import { Providers } from '@/providers'
 
@@ -29,7 +30,9 @@ export function renderRoute(
   const user = userEvent.setup()
   const view = render(
     <Providers queryClient={queryClient}>
-      <RouterProvider router={router} />
+      <MotionProvider>
+        <RouterProvider router={router} />
+      </MotionProvider>
     </Providers>,
   )
   return { ...view, user, router, queryClient }

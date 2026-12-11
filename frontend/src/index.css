@@ -156,3 +156,41 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Animations that used to need Framer Motion on the home page and the error page: plain
+   CSS, so the animation library stays out of the start-up bundle. */
+@keyframes draw-path {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fly-off {
+  0% {
+    transform: translate(0, 40px) rotate(-30deg);
+    animation-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
+  }
+  70.6%,
+  100% {
+    transform: translate(280px, 10px) rotate(15deg);
+  }
+}
+@layer utilities {
+  /* path with pathLength="1": drawn from start to end */
+  .animate-draw {
+    stroke-dasharray: 1;
+    animation: draw-path 2.2s cubic-bezier(0.42, 0, 0.58, 1) both;
+  }
+  /* 2.4 s flight, 1 s pause at the end, again */
+  .animate-fly-off {
+    transform: translate(280px, 10px) rotate(15deg);
+    animation: fly-off 3.4s infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-fly-off {
+      animation: none;
+    }
+  }
+}

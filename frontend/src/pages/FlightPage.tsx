@@ -2,7 +2,7 @@ import { ArrowLeft, Plane, PlaneTakeoff, Users } from 'lucide-react'
 import { lazy, Suspense, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 
 import { ErrorScreen } from '@/components/common/ErrorScreen'
 import { ApiError } from '@/api/client'

@@ -1,9 +1,9 @@
-import { m } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import type { Destination } from '@/data/destinations'
+import { revealClasses, useInView } from '@/lib/inView'
 import { writeSearch } from '@/lib/searchParams'
 
 export function DestinationCard({
@@ -16,13 +16,12 @@ export function DestinationCard({
   const { t, i18n } = useTranslation()
   const language = i18n.language === 'en' ? 'en' : 'pl'
   const { credit } = destination
+  const [ref, inView] = useInView<HTMLElement>('-40px')
   return (
-    <m.article
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ delay: index * 0.05, duration: 0.35 }}
-      className="group relative overflow-hidden rounded-2xl bg-muted shadow-sm"
+    <article
+      ref={ref}
+      style={{ transitionDelay: `${index * 50}ms` }}
+      className={`group relative overflow-hidden rounded-2xl bg-muted shadow-sm ${revealClasses(inView)}`}
     >
       <Link
         to={`/flights?${writeSearch({ from: 'WAW', to: destination.code })}`}
@@ -73,6 +72,6 @@ export function DestinationCard({
           {credit.licence}
         </a>
       </p>
-    </m.article>
+    </article>
   )
 }
