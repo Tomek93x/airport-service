@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { visualizer } from 'rollup-plugin-visualizer'
 import { defineConfig, type Plugin } from 'vite'
 
 // Django runs on :8000 in development (python manage.py runserver). In production nginx
@@ -48,7 +49,14 @@ function servePrerendered(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), servePrerendered()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    servePrerendered(),
+    // ANALYZE=1 npm run build: bundle map in bundle-stats.html (sizes after gzip/brotli).
+    Boolean(process.env.ANALYZE) &&
+      visualizer({ filename: 'bundle-stats.html', gzipSize: true, brotliSize: true }),
+  ],
   build: {
     // Fonts stay separate files: the CSP has font-src 'self', which blocks data: URIs
     // (small font subsets would otherwise be inlined into the CSS).

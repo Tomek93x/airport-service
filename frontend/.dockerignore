@@ -7,3 +7,4 @@ e2e
 *.local
 .prerender
 .lighthouseci
+bundle-stats.html

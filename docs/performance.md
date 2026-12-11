@@ -51,6 +51,7 @@ Wydajność (mediana z 3 przebiegów) i LCP po każdym kroku:
 |---|---|---|---|
 | stan wyjściowy | 75 (LCP 5,4 s) | 75 (4,2 s) | 65 (5,2 s) |
 | 1. prerendering strony głównej | 79 (5,3 s) | 75 (4,4 s) | 68 (5,0 s) |
+| 2–3. podział kodu, analiza bundla | 81 (4,9 s) | 76 (4,2 s) | 68 (5,3 s) |
 
 ### 1. Prerendering strony głównej
 - `vite build --ssr src/prerender.tsx` i `scripts/prerender.mjs` renderują `/` do HTML
@@ -69,3 +70,21 @@ Wydajność (mediana z 3 przebiegów) i LCP po każdym kroku:
 
 Efekt: pierwsze malowanie strony głównej z 2,5 s do 1,0 s. LCP prawie bez zmian: to akapit
 pod nagłówkiem, przemalowany po wczytaniu fontów (ok. 180 KB, krok 5).
+
+### 2. Podział kodu
+Trasy poza stroną główną były już leniwe (`React.lazy`), a Leaflet, Recharts i QR ładowały
+się tylko ze swoimi stronami. W głównym pliku zostawały:
+- **Framer Motion** (silnik i `LazyMotion` w providerach, które od razu dociągały 37 KB
+  funkcji animacji): strona główna i nagłówek animują się teraz w CSS (pojawianie się kart
+  przy przewijaniu przez `IntersectionObserver`, rysowana linia w hero, przesuwane
+  podkreślenie w nawigacji), a strony z animacjami dostają `MotionProvider` ładowany
+  równolegle z kodem strony;
+- **sonner** (powiadomienia): `lib/toast.ts` ma to samo API, a pierwsze powiadomienie
+  ładuje bibliotekę, montuje toaster i pokazuje komunikaty zebrane w międzyczasie.
+
+### 3. Analiza bundla
+`ANALYZE=1 npm run build` zapisuje mapę bundla (`rollup-plugin-visualizer`, rozmiary po
+gzip i brotli) do `frontend/bundle-stats.html`. Główny plik: 221 → 199 KB po gzip. Zostały
+React DOM, rdzeń routera danych (`createBrowserRouter`: obsługa błędów tras, przywracanie
+przewinięcia), i18next, TanStack Query, `tailwind-merge` oraz Radix Select i Dropdown Menu
+(formularz wyszukiwania i menu w nagłówku). Usunięta nieużywana zależność `cn`.
