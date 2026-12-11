@@ -18,6 +18,11 @@ const proxy = Object.fromEntries(
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // Fonts stay separate files: the CSP has font-src 'self', which blocks data: URIs
+    // (small font subsets would otherwise be inlined into the CSS).
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+  },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

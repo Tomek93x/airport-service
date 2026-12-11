@@ -107,6 +107,9 @@ jobs:
       - run: npm run typecheck
       - run: npx vitest run --coverage --coverage.reporter=text-summary
       - run: npm run build
+      - name: No inline fonts or scripts the CSP would block
+        run: |
+          ! grep -rlE "data:(font|application/(x-)?javascript)" dist
 
   e2e:
     name: End-to-end (Playwright)
