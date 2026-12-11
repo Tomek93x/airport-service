@@ -86,6 +86,28 @@ helm rollback airport-service <rewizja> -n airport
 - Rollback nie cofa migracji: przy zmianie schematu najpierw `migrate airport <poprzednia>`
   na kopii bazy.
 
+## Adres klienta i limity zapytań
+Usługa Traefika w k3s ma `externalTrafficPolicy: Cluster`, więc load balancer k3s (svclb)
+podmienia adres źródłowy: w `X-Forwarded-For` aplikacja widzi `10.42.0.1` dla każdego
+odwiedzającego (widać to w logu: pierwsze pole linii gunicorna). Limity „per IP” (konto demo,
+anonimowe `/api/schema/` i `/api/token/`) są przez to wspólne dla wszystkich, dlatego
+`values-prod.yaml` ustawia limity minutowe zamiast dobowych.
+
+Prawdziwe IP klientów (dla wszystkich aplikacji na serwerze, także JobRadar) daje
+`externalTrafficPolicy: Local`, bezpieczne na jednym węźle:
+```bash
+kubectl apply -f - <<'EOF'
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata: {name: traefik, namespace: kube-system}
+spec:
+  valuesContent: |-
+    service:
+      spec:
+        externalTrafficPolicy: Local
+EOF
+```
+
 ## Sekrety po wdrożeniu
 Zmiana (np. nowy `SECRET_KEY`): `kubectl -n airport edit secret airport-service-secrets`
 (wartości w base64) albo ponowne `create secret ... --dry-run=client -o yaml | kubectl apply -f -`,

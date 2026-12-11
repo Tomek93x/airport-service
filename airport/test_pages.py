@@ -27,7 +27,9 @@ class PageTests(TestCase):
         # Uptime monitors and `curl -I` send HEAD.
         for url in (reverse("home"), reverse("health"), reverse("ready")):
             with self.subTest(url=url):
-                self.assertEqual(self.client.head(url).status_code, 200)
+                res = self.client.head(url)
+                self.assertEqual(res.status_code, 200)
+                self.assertEqual(res.content, b"")
 
     def test_health(self):
         res = self.client.get(reverse("health"))
