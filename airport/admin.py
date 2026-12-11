@@ -47,13 +47,59 @@ class AirplaneAdmin(admin.ModelAdmin):
     list_filter = ("airplane_type",)
 
 
-class TicketInline(admin.TabularInline):
+class FlightListFilter(admin.RelatedFieldListFilter):
+    """Flight filter whose labels (route names) come from one query."""
+
+    def field_choices(self, field, request, model_admin):
+        flights = Flight.objects.select_related(
+            "route__source", "route__destination"
+        )
+        return [(flight.pk, str(flight)) for flight in flights]
+
+
+# Querysets for <select> options whose labels (__str__) follow relations.
+CHOICE_QUERYSETS = {
+    "route": lambda: Route.objects.select_related("source", "destination"),
+    "flight": lambda: Flight.objects.select_related(
+        "route__source", "route__destination"
+    ),
+    "order": lambda: Order.objects.select_related("user"),
+}
+
+
+class RelatedChoicesMixin:
+    """Build each related <select> with one query per request.
+
+    Without it every option label runs its own queries, and in an inline
+    the whole list is fetched again for every row.
+    """
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name in CHOICE_QUERYSETS:
+            kwargs["queryset"] = CHOICE_QUERYSETS[db_field.name]()
+        field = super().formfield_for_foreignkey(db_field, request, **kwargs)
+        if db_field.name in CHOICE_QUERYSETS:
+            cache = request.__dict__.setdefault("_admin_choices", {})
+            if db_field.name not in cache:
+                cache[db_field.name] = list(field.choices)
+            field.choices = cache[db_field.name]
+        return field
+
+
+class TicketInline(RelatedChoicesMixin, admin.TabularInline):
     model = Ticket
     extra = 1
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related(
+            "flight__route__source",
+            "flight__route__destination",
+            "order__user",
+        )
+
 
 @admin.register(Flight)
-class FlightAdmin(admin.ModelAdmin):
+class FlightAdmin(RelatedChoicesMixin, admin.ModelAdmin):
     list_display = (
         "route",
         "airplane",
@@ -61,6 +107,9 @@ class FlightAdmin(admin.ModelAdmin):
         "arrival_time"
     )
     list_filter = ("departure_time", "airplane")
+    list_select_related = (
+        "route__source", "route__destination", "airplane"
+    )
     inlines = [TicketInline]
 
 
@@ -72,6 +121,11 @@ class OrderAdmin(admin.ModelAdmin):
 
 
 @admin.register(Ticket)
-class TicketAdmin(admin.ModelAdmin):
+class TicketAdmin(RelatedChoicesMixin, admin.ModelAdmin):
     list_display = ("flight", "row", "seat", "order")
-    list_filter = ("flight",)
+    list_filter = (("flight", FlightListFilter),)
+    list_select_related = (
+        "flight__route__source",
+        "flight__route__destination",
+        "order__user",
+    )
