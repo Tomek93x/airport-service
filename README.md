@@ -157,10 +157,10 @@ Co było przyczyną:
 - **Limit zapytań demo per IP.** Wszyscy odwiedzający są tym samym użytkownikiem, więc
   zwykły `UserRateThrottle` dałby jedną pulę na wszystkich; dla konta demo kluczem jest
   adres klienta.
-- **Limity minutowe w produkcji.** Load balancer k3s podmienia adres klienta, więc limity
-  „per IP” są w praktyce wspólne; limit minutowy sprawia, że nadmiar ruchu blokuje demo
-  i Swaggera na minutę, a nie do końca doby (szczegóły i poprawka po stronie klastra:
-  [docs/deploy.md](docs/deploy.md#adres-klienta-i-limity-zapytań)).
+- **Prawdziwy adres odwiedzającego.** Load balancer k3s domyślnie podmieniał adres klienta
+  i limity „per IP” były wspólne dla wszystkich; Traefik ma teraz
+  `externalTrafficPolicy: Local`, a gunicorn loguje `X-Forwarded-For`, żeby dało się to
+  sprawdzić ([docs/deploy.md](docs/deploy.md#adres-klienta-i-limity-zapytań)).
 - **Wolne miejsca w SQL, nie w Pythonie.** `Flight.objects.with_tickets_available()`
   (`rows * seats_in_row - COUNT(tickets)`) działa w liście lotów i w liście zamówień.
   `GROUP BY` wyłącza `Meta.ordering`, więc lista ma jawne `order_by` (wcześniej strony
