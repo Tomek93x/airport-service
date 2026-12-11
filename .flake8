@@ -1,0 +1,4 @@
+[flake8]
+inline-quotes = "
+max-line-length = 79
+exclude = .git,__pycache__,.venv,venv,env,*/migrations/*
