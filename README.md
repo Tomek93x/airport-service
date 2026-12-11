@@ -11,7 +11,7 @@
 | airport/views.py                             |      106 |        2 |       34 |        2 |     97% |121-122, 147-\>151 |
 | airport\_api/settings.py                     |       50 |        6 |        4 |        2 |     85% |32, 212-216 |
 | airport\_api/urls.py                         |       10 |        0 |        2 |        1 |     92% | 48-\>exit |
-| **TOTAL**                                    |  **626** |   **13** |   **96** |    **8** | **97%** |           |
+| **TOTAL**                                    |  **629** |   **13** |   **98** |    **8** | **97%** |           |
 
 12 files skipped due to complete coverage.
 
