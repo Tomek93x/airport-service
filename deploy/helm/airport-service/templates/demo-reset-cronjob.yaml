@@ -1,0 +1,46 @@
+{{- if .Values.demoReset.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "airport.fullname" . }}-demo-reset
+  labels:
+    {{- include "airport.labels" . | nindent 4 }}
+    app.kubernetes.io/component: demo-reset
+spec:
+  schedule: {{ .Values.demoReset.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels: {{- include "airport.selector" (dict "root" . "component" "demo-reset") | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext: {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          containers:
+            - name: demo-reset
+              image: {{ include "airport.image" . }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command:
+                - sh
+                - -c
+                - >-
+                  python manage.py cleanup_guests --hours {{ .Values.demoReset.guestTtlHours }}
+                  && python manage.py seed_demo --days {{ .Values.demoReset.seedDays }}
+              {{- include "airport.env" . | nindent 14 }}
+              securityContext: {{- toYaml .Values.securityContext | nindent 16 }}
+              volumeMounts:
+                - {name: tmp, mountPath: /tmp}
+              resources: {{- toYaml .Values.demoReset.resources | nindent 16 }}
+          volumes:
+            - {name: tmp, emptyDir: {}}
+{{- end }}

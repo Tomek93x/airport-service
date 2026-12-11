@@ -24,10 +24,27 @@ spec:
     - host: {{ .Values.ingress.host | quote }}
       http:
         paths:
+          {{- if .Values.frontend.enabled }}
+          {{- range .Values.frontend.djangoPaths }}
+          - path: {{ . }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "airport.fullname" $ }}-web
+                port: {name: http}
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "airport.fullname" . }}-frontend
+                port: {name: http}
+          {{- else }}
           - path: /
             pathType: Prefix
             backend:
               service:
                 name: {{ include "airport.fullname" . }}-web
                 port: {name: http}
+          {{- end }}
 {{- end }}
