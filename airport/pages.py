@@ -7,7 +7,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_POST, require_safe
 
 from airport.demo import is_demo_user
 from airport.models import Airport, Flight, Route
@@ -15,7 +15,7 @@ from airport.models import Airport, Flight, Route
 GITHUB_URL = "https://github.com/Tomek93x/airport-service"
 
 
-@require_GET
+@require_safe
 def home(request):
     context = {
         "airports": Airport.objects.count(),
@@ -45,13 +45,13 @@ def demo_login(request):
     return redirect("airport:api-root")
 
 
-@require_GET
+@require_safe
 def health(request):
     """Liveness: the process answers (no database access)."""
     return JsonResponse({"status": "ok"})
 
 
-@require_GET
+@require_safe
 def ready(request):
     """Readiness: the database answers and has every migration applied."""
     try:

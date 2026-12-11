@@ -23,6 +23,12 @@ class PageTests(TestCase):
         res = self.client.get(reverse("home"))
         self.assertContains(res, "Wyloguj z demo")
 
+    def test_head_requests_are_allowed(self):
+        # Uptime monitors and `curl -I` send HEAD.
+        for url in (reverse("home"), reverse("health"), reverse("ready")):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.head(url).status_code, 200)
+
     def test_health(self):
         res = self.client.get(reverse("health"))
         self.assertEqual(res.json(), {"status": "ok"})

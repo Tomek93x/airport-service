@@ -18,6 +18,9 @@ class HealthCheckMiddleware:
 
     def __call__(self, request):
         probe = PROBES.get(request.path_info)
-        if probe is not None and request.method == "GET":
-            return probe(request)
+        if probe is not None and request.method in ("GET", "HEAD"):
+            response = probe(request)
+            if request.method == "HEAD":
+                response.content = b""
+            return response
         return self.get_response(request)
