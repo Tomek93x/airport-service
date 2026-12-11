@@ -53,3 +53,4 @@ htmlcov/
 coverage.xml
 .pytest_cache/
 e2e.sqlite3
+lighthouse.sqlite3
