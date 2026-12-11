@@ -134,3 +134,10 @@ razem z CSS zamiast po nim.
   z nginx.org nie ma; zob. „Co dalej”.
 - Wynik bez wyraźnej zmiany (gzip -9 to kilka procent mniej niż poziom 6 w locie; różnice
   mieszczą się w rozrzucie pomiaru).
+
+### 7. Krytyczny CSS i skrypty (w toku)
+- Arkusz stylów (15 KB po gzip) wstawiony w całości do HTML, a skrypt motywu inline
+  z hashem SHA-256 w CSP zamiast osobnego pliku: przed pierwszym malowaniem nic poza
+  HTML nie blokuje. Build przerywa się, gdy hash w `nginx/security-headers.conf` jest
+  nieaktualny; test e2e sprawdza, że jedyny skrypt inline ma hash z CSP.
+- Pomiar po tym kroku jeszcze nie zrobiony.

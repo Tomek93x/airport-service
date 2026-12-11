@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+
 import { expect, test } from '@playwright/test'
 
 const html = { Accept: 'text/html' }
@@ -9,8 +12,12 @@ test('the home page arrives prerendered in the visitor language', async ({ reque
   expect(pl).toContain('<html lang="pl">')
   expect(pl).toContain('data-prerendered="pl"')
   expect(pl).toMatch(/<h1[^>]*>Dokąd lecimy\?<\/h1>/)
-  // no inline scripts: the CSP allows only files from this origin
-  expect(pl).not.toMatch(/<script>/)
+  // the only inline script is the theme script, allowed by its hash in the CSP
+  const csp = readFileSync('nginx/security-headers.conf', 'utf8')
+  const inline = [...pl.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]!)
+  expect(inline).toHaveLength(1)
+  const hash = createHash('sha256').update(inline[0]!).digest('base64')
+  expect(csp).toContain(`'sha256-${hash}'`)
 
   const en = await (
     await request.get('/', { headers: { ...html, 'Accept-Language': 'en-US,en;q=0.9' } })
