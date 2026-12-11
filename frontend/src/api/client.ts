@@ -11,17 +11,19 @@ import type { paths } from './schema'
  * Content-Security-Policy; a production airline would use an httpOnly refresh cookie.
  */
 /** Same origin as the page: nginx/Ingress (prod) or the Vite proxy (dev) route /api to Django. */
-export const API_ORIGIN = window.location.origin
+export const API_ORIGIN =
+  typeof window === 'undefined' ? 'http://localhost' : window.location.origin
+const storage = () => (typeof localStorage === 'undefined' ? null : localStorage)
 
 const ACCESS_KEY = 'airport.access'
 const REFRESH_KEY = 'airport.refresh'
 
 export const tokens = {
   get access() {
-    return localStorage.getItem(ACCESS_KEY)
+    return storage()?.getItem(ACCESS_KEY) ?? null
   },
   get refresh() {
-    return localStorage.getItem(REFRESH_KEY)
+    return storage()?.getItem(REFRESH_KEY) ?? null
   },
   set(access: string, refresh?: string) {
     localStorage.setItem(ACCESS_KEY, access)

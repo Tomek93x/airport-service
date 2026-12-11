@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { todayIso } from '@/lib/format'
+import { useHydrated } from '@/lib/hydration'
 import type { SearchState } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +22,7 @@ interface SearchFormProps {
 export function SearchForm({ initial, onSearch, className }: SearchFormProps) {
   const { t } = useTranslation()
   const stats = useStats()
+  const hydrated = useHydrated()
   const [from, setFrom] = useState(initial?.from ?? '')
   const [to, setTo] = useState(initial?.to ?? '')
   const [date, setDate] = useState(initial?.date ?? '')
@@ -80,7 +82,7 @@ export function SearchForm({ initial, onSearch, className }: SearchFormProps) {
         <Input
           id="search-date"
           type="date"
-          min={todayIso()}
+          min={hydrated ? todayIso() : undefined}
           value={date}
           onChange={(event) => setDate(event.target.value)}
           className="h-12 bg-background text-base"

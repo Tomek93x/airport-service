@@ -14,12 +14,15 @@ import { useTheme } from '@/theme/useTheme'
 
 export function ThemeToggle() {
   const { t } = useTranslation()
-  const { theme, resolved, setTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label={t('theme.toggle')}>
-          {resolved === 'dark' ? <Moon aria-hidden /> : <Sun aria-hidden />}
+          {/* Icon from the html.dark class (set before the first paint), so prerendered
+              HTML is right in both themes. */}
+          <Sun className="dark:hidden" aria-hidden />
+          <Moon className="hidden dark:block" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

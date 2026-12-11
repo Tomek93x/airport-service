@@ -7,8 +7,12 @@ import pl from './pl'
 export const LANGUAGES = ['pl', 'en'] as const
 export type Language = (typeof LANGUAGES)[number]
 const STORAGE_KEY = 'airport.lang'
+/** Read by nginx to serve the prerendered home page in the right language. */
+const COOKIE = 'airport_lang'
+const inBrowser = typeof window !== 'undefined'
 
 function initialLanguage(): Language {
+  if (!inBrowser) return 'pl'
   const saved = localStorage.getItem(STORAGE_KEY)
   if (saved === 'pl' || saved === 'en') return saved
   return navigator.language.toLowerCase().startsWith('pl') ? 'pl' : 'en'
@@ -24,17 +28,23 @@ void i18n.use(initReactI18next).init({
   returnNull: false,
 })
 
+/** Title and description of the document in a language (also used when prerendering). */
+export function documentMeta(language: string) {
+  return (language === 'en' ? en : pl).meta
+}
+
 function applyLanguage(language: string) {
   document.documentElement.lang = language
   localStorage.setItem(STORAGE_KEY, language)
-  const messages = language === 'en' ? en : pl
-  document.title = messages.meta.title
-  document
-    .querySelector('meta[name="description"]')
-    ?.setAttribute('content', messages.meta.description)
+  document.cookie = `${COOKIE}=${language}; path=/; max-age=31536000; SameSite=Lax`
+  const meta = documentMeta(language)
+  document.title = meta.title
+  document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description)
 }
-applyLanguage(i18n.language)
-i18n.on('languageChanged', applyLanguage)
+if (inBrowser) {
+  applyLanguage(i18n.language)
+  i18n.on('languageChanged', applyLanguage)
+}
 
 /** Locale for Intl formatters. */
 export function locale(language = i18n.language) {

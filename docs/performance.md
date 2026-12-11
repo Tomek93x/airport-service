@@ -42,3 +42,30 @@ Co ciąży:
   pierwszym malowaniem).
 - **Strona lotu:** kafelki mapy 256 px na ekranie o gęstości 1,75 (audyt
   `image-size-responsive`, stąd 96 w dobrych praktykach).
+
+## Kroki
+
+Wydajność (mediana z 3 przebiegów) i LCP po każdym kroku:
+
+| Krok | `/` | `/flights` | `/flights/:id` |
+|---|---|---|---|
+| stan wyjściowy | 75 (LCP 5,4 s) | 75 (4,2 s) | 65 (5,2 s) |
+| 1. prerendering strony głównej | 79 (5,3 s) | 75 (4,4 s) | 68 (5,0 s) |
+
+### 1. Prerendering strony głównej
+- `vite build --ssr src/prerender.tsx` i `scripts/prerender.mjs` renderują `/` do HTML
+  (`react-dom/static`, te same trasy i providery co w przeglądarce) po polsku i po angielsku;
+  przeglądarka robi `hydrateRoot`. Pozostałe adresy dostają pustą powłokę `app.html`.
+- nginx wybiera wersję językową z ciasteczka `airport_lang` (aplikacja ustawia je przy
+  wyborze języka), a bez niego z `Accept-Language`, tak jak aplikacja wybiera język.
+  `vite preview` robi to samo, więc testy e2e idą po tych samych plikach.
+- Bez skryptów inline (CSP `script-src 'self'`): router bez stanu do hydratacji, a React
+  dostaje `progressiveChunkSize`, żeby nie wydzielał dużych fragmentów odsłanianych skryptem.
+- To, co istnieje tylko w przeglądarce, czeka na koniec hydratacji (`useHydrated`, magazyny
+  z `getServerSnapshot`): minimalna data w kalendarzu, zapisany motyw. Ikona motywu wynika
+  z klasy `html.dark`, ustawianej przed pierwszym malowaniem.
+- Test e2e sprawdza HTML w obu językach, brak skryptów inline, hydratację bez błędów
+  w konsoli, zapamiętanie języka i zgodność identyfikatorów z serwera.
+
+Efekt: pierwsze malowanie strony głównej z 2,5 s do 1,0 s. LCP prawie bez zmian: to akapit
+pod nagłówkiem, przemalowany po wczytaniu fontów (ok. 180 KB, krok 5).

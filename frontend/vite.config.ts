@@ -3,21 +3,52 @@ import { fileURLToPath, URL } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 // Django runs on :8000 in development (python manage.py runserver). In production nginx
 // serves the built files and the Ingress sends /api, /admin, /static and /swagger to Django,
 // so the app always calls the API on its own origin.
 const API_TARGET = process.env.API_TARGET ?? 'http://127.0.0.1:8000'
+const PROXIED = ['/api', '/static', '/admin', '/swagger', '/media']
 const proxy = Object.fromEntries(
-  ['/api', '/static', '/admin', '/swagger', '/media'].map((path) => [
-    path,
-    { target: API_TARGET, changeOrigin: false },
-  ]),
+  PROXIED.map((path) => [path, { target: API_TARGET, changeOrigin: false }]),
 )
 
+/**
+ * vite preview serves the build like nginx (nginx/default.conf): the prerendered home page
+ * in the visitor's language at /, the empty app shell for every other page.
+ */
+function servePrerendered(): Plugin {
+  return {
+    name: 'serve-prerendered',
+    configurePreviewServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const url = new URL(req.url ?? '/', 'http://localhost')
+        const isPage =
+          req.method === 'GET' &&
+          req.headers.accept?.includes('text/html') &&
+          !/\.\w+$/.test(url.pathname) &&
+          !PROXIED.some((path) => url.pathname.startsWith(path))
+        if (isPage) {
+          const cookie = /(?:^|;\s*)airport_lang=(pl|en)/.exec(req.headers.cookie ?? '')?.[1]
+          const header = req.headers['accept-language'] ?? ''
+          const language = cookie ?? (header === '' || /^pl/i.test(header) ? 'pl' : 'en')
+          const file =
+            url.pathname !== '/'
+              ? '/app.html'
+              : language === 'en'
+                ? '/index.en.html'
+                : '/index.html'
+          req.url = file + url.search
+        }
+        next()
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), servePrerendered()],
   build: {
     // Fonts stay separate files: the CSP has font-src 'self', which blocks data: URIs
     // (small font subsets would otherwise be inlined into the CSS).

@@ -1,9 +1,23 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 
 import { ThemeContext, type Theme } from './context'
 
 const STORAGE_KEY = 'airport.theme'
 const query = () => window.matchMedia('(prefers-color-scheme: dark)')
+
+// The saved choice and the system setting are external stores: during prerendering and
+// hydration React uses the server snapshot ("system", light), then the real values.
+const listeners = new Set<() => void>()
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  const media = query()
+  media.addEventListener('change', listener)
+  return () => {
+    listeners.delete(listener)
+    media.removeEventListener('change', listener)
+  }
+}
 
 function stored(): Theme {
   const value = localStorage.getItem(STORAGE_KEY)
@@ -11,15 +25,12 @@ function stored(): Theme {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(stored)
-  const [systemDark, setSystemDark] = useState(() => query().matches)
-
-  useEffect(() => {
-    const media = query()
-    const listener = (event: MediaQueryListEvent) => setSystemDark(event.matches)
-    media.addEventListener('change', listener)
-    return () => media.removeEventListener('change', listener)
-  }, [])
+  const theme = useSyncExternalStore<Theme>(subscribe, stored, () => 'system')
+  const systemDark = useSyncExternalStore(
+    subscribe,
+    () => query().matches,
+    () => false,
+  )
 
   const resolved = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme
 
@@ -31,7 +42,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setTheme = useCallback((next: Theme) => {
     if (next === 'system') localStorage.removeItem(STORAGE_KEY)
     else localStorage.setItem(STORAGE_KEY, next)
-    setThemeState(next)
+    listeners.forEach((notify) => notify())
   }, [])
 
   const value = useMemo(() => ({ theme, resolved, setTheme }), [theme, resolved, setTheme])

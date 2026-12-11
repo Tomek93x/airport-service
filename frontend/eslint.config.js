@@ -7,7 +7,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'src/api/schema.d.ts'] },
+  { ignores: ['dist', '.prerender', '.lighthouseci', 'coverage', 'playwright-report', 'test-results', 'src/api/schema.d.ts'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -27,6 +27,11 @@ export default tseslint.config(
   {
     // shadcn/ui components export variants next to components.
     files: ['src/components/ui/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
+    // Route table: lazy page components next to the exported routes.
+    files: ['src/routes.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
 )

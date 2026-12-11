@@ -27,5 +27,9 @@ function subscribe(listener: () => void) {
 }
 
 export function useNow() {
-  return useSyncExternalStore(subscribe, () => now)
+  return useSyncExternalStore(
+    subscribe,
+    () => now,
+    () => now,
+  )
 }
