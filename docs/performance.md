@@ -54,6 +54,7 @@ Wydajność (mediana z 3 przebiegów) i LCP po każdym kroku:
 | 2–3. podział kodu, analiza bundla | 81 (4,9 s) | 76 (4,2 s) | 68 (5,3 s) |
 | 4. obrazy | 82 (4,5 s) | 74 (4,2 s) | 63 (5,0 s) |
 | 5. fonty | 87 (3,8 s) | 83 (3,7 s) | 74 (4,4 s) |
+| 6. nginx: kompresja i cache | 87 (3,9 s) | 81 (3,7 s) | 68 (4,4 s) |
 
 ### 1. Prerendering strony głównej
 - `vite build --ssr src/prerender.tsx` i `scripts/prerender.mjs` renderują `/` do HTML
@@ -120,3 +121,16 @@ przeglądarka bierze je dla liter łacińskich i polskich, a pliki fontsource ł
 rzadszych znaków. Wtyczka w `vite.config.ts` dodaje `<link rel="preload">` dla czterech
 plików (strona angielska bez dwóch polskich). Fonty: ok. 180 → 57 KB, zaczynają się pobierać
 razem z CSS zamiast po nim.
+
+### 6. nginx: kompresja i cache
+- `scripts/compress.mjs` zapisuje przy buildzie `.gz` (gzip -9) obok każdego pliku
+  tekstowego powyżej 1 KB, a nginx (`gzip_static on`) wysyła go bez kompresji na każde
+  żądanie; reszta jest kompresowana w locie jak wcześniej. Smoke test obrazu w CI sprawdza
+  `Content-Encoding: gzip`.
+- Cache bez zmian, bo był już ustawiony: pliki z hashem w nazwie (`/assets/`) na rok
+  z `immutable`, zdjęcia na tydzień, HTML z `no-cache` (zawsze sprawdzany, ETag), więc nowa
+  wersja jest widoczna od razu.
+- Brotli (ok. 15% mniej niż gzip dla JS) wymaga modułu `ngx_brotli`, którego obraz nginx
+  z nginx.org nie ma; zob. „Co dalej”.
+- Wynik bez wyraźnej zmiany (gzip -9 to kilka procent mniej niż poziom 6 w locie; różnice
+  mieszczą się w rozrzucie pomiaru).

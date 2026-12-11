@@ -240,4 +240,5 @@ jobs:
           curl -fsS localhost:8080/ | grep -q 'data-prerendered="pl"'
           curl -fsS -H 'Accept-Language: en-US,en' localhost:8080/ | grep -q 'data-prerendered="en"'
           curl -fsSI localhost:8080/ | grep -qi '^content-security-policy:'
+          curl -fsSI -H 'Accept-Encoding: gzip' localhost:8080/ | grep -qi '^content-encoding: gzip'
           docker exec smoke-frontend id -u | grep -qx 101
