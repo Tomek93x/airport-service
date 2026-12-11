@@ -9,7 +9,7 @@ tutaj są tylko kroki tej aplikacji.
 
 | Adres | Co | Przestrzeń nazw |
 |---|---|---|
-| https://airport.tomaszherman.eu | frontend React; `/api`, `/api-auth`, `/admin`, `/static`, `/media`, `/swagger`, `/demo` → Django (chart `deploy/helm/airport-service`, `values-prod.yaml`) | `airport` |
+| https://airport.tomaszherman.eu | frontend React; `/api`, `/api-auth`, `/admin`, `/static`, `/media`, `/swagger`, `/demo`, `/health`, `/ready` → Django (chart `deploy/helm/airport-service`, `values-prod.yaml`) | `airport` |
 | (wewnętrznie) | baza `airport` i rola `airport` we wspólnym Postgresie | `infra` |
 
 Co trafia do klastra:

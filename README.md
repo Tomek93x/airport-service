@@ -233,8 +233,8 @@ Co było przyczyną:
 ## Frontend – decyzje techniczne
 - **Osobna aplikacja SPA, ten sam origin.** React 19 + TypeScript + Vite, zbudowany do
   plików statycznych i serwowany przez nginx w osobnym kontenerze. Ingress kieruje `/api`,
-  `/admin`, `/static`, `/media`, `/swagger` i `/demo` do Django, resztę do frontendu, więc
-  przeglądarka nie potrzebuje CORS, a cookies i CSP są proste.
+  `/admin`, `/static`, `/media`, `/swagger`, `/demo` i sondy `/health`, `/ready` do Django,
+  resztę do frontendu, więc przeglądarka nie potrzebuje CORS, a cookies i CSP są proste.
 - **Klient API z OpenAPI.** `manage.py spectacular` eksportuje schemat do
   `frontend/openapi.json`, `openapi-typescript` generuje typy, a `openapi-fetch` daje
   w pełni typowane wywołania (ścieżki, parametry, ciała). CI pada, gdy schemat albo typy

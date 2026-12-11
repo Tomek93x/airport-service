@@ -52,7 +52,7 @@ frontend:
     runAsUser: 101  # nginx in nginxinc/nginx-unprivileged
     runAsGroup: 101
     seccompProfile: {type: RuntimeDefault}
-  djangoPaths: [/api, /api-auth, /admin, /static, /media, /swagger, /demo]
+  djangoPaths: [/api, /api-auth, /admin, /static, /media, /swagger, /demo, /health, /ready]
 
 # Demo housekeeping: guest accounts (and their bookings) are deleted after guestTtlHours,
 # and the idempotent seed keeps two weeks of upcoming flights in the timetable.
