@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.13"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: flake8 .
+      - name: Migrations match the models
+        run: python manage.py makemigrations --check --dry-run
+        env:
+          DEBUG: "1"
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the coverage badge is stored on the python-coverage-comment-action-data branch
+      pull-requests: write # coverage comment on pull requests
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: airport
+          POSTGRES_PASSWORD: airport
+          POSTGRES_DB: airport
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U airport"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://airport:airport@localhost:5432/airport
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: pytest with coverage
+        run: pytest --cov --cov-report=term-missing:skip-covered
+        env:
+          COVERAGE_FILE: .coverage
+      - name: Coverage badge and PR comment
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        uses: py-cov-action/python-coverage-comment-action@v3
+        with:
+          GITHUB_TOKEN: ${{ github.token }}
+          MINIMUM_GREEN: 90
+          MINIMUM_ORANGE: 75

@@ -1,0 +1,14 @@
+[run]
+source = airport, airport_api
+branch = true
+relative_files = true
+omit =
+    */test*.py
+    airport/tests.py
+    */migrations/*
+    airport_api/asgi.py
+    airport_api/wsgi.py
+
+[report]
+show_missing = true
+skip_covered = true
