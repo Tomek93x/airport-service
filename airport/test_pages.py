@@ -27,6 +27,17 @@ class PageTests(TestCase):
         res = self.client.get(reverse("health"))
         self.assertEqual(res.json(), {"status": "ok"})
 
+    def test_probes_ignore_the_host_header(self):
+        # Kubernetes probes by pod IP, which is not in ALLOWED_HOSTS.
+        for url in (reverse("health"), reverse("ready")):
+            with self.subTest(url=url):
+                res = self.client.get(url, HTTP_HOST="10.42.0.17:8000")
+                self.assertEqual(res.status_code, 200)
+
+    def test_other_pages_still_check_the_host(self):
+        res = self.client.get(reverse("home"), HTTP_HOST="evil.example")
+        self.assertEqual(res.status_code, 400)
+
     def test_ready(self):
         res = self.client.get(reverse("ready"))
         self.assertEqual(res.status_code, 200)

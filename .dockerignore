@@ -1,9 +1,12 @@
 # Git
 .git
 .gitignore
+.github
 
 # Docker
 .docker
+Dockerfile
+docker-compose.yml
 
 # Python
 __pycache__/
@@ -11,7 +14,8 @@ __pycache__/
 *$py.class
 *.so
 .Python
-.env/
+.env
+.env.*
 .venv/
 venv/
 ENV/
@@ -36,6 +40,11 @@ Thumbs.db
 # Tests
 .coverage
 htmlcov/
+.pytest_cache/
+
+# Docs and deployment
+docs/
+deploy/
 
 # Local data
 data/

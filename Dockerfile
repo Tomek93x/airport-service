@@ -1,30 +1,50 @@
-FROM python:3.11-alpine
-LABEL maintainer="yourname@example.com"
+# syntax=docker/dockerfile:1
 
-ENV PYTHONUNBUFFERED 1
+# --- build: dependencies into a virtualenv (wheels only, no compilers) ---
+FROM python:3.13-slim AS build
 
-COPY ./requirements.txt /tmp/requirements.txt
-COPY . /app
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN python -m venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+
+# Dependencies first, so a code change does not reinstall them (layer cache).
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install -r /tmp/requirements.txt
+
+# --- runtime: the virtualenv, the code and the collected static files ---
+FROM python:3.13-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH=/opt/venv/bin:$PATH \
+    STATIC_ROOT=/app/staticfiles \
+    MEDIA_ROOT=/vol/web/media
+
+# Fixed numeric UID/GID: Kubernetes `runAsNonRoot` can verify it without /etc/passwd.
+RUN groupadd --system --gid 10001 django-user \
+    && useradd --system --uid 10001 --gid django-user --home-dir /app \
+       --shell /usr/sbin/nologin django-user
+
 WORKDIR /app
+COPY --from=build /opt/venv /opt/venv
+COPY manage.py ./
+COPY airport_api ./airport_api
+COPY airport ./airport
+
+# Static files are part of the image (WhiteNoise serves them); the key is
+# only needed to import the settings.
+RUN SECRET_KEY=collectstatic-only python manage.py collectstatic --noinput -v0 \
+    && mkdir -p /vol/web/media \
+    && chown -R django-user:django-user /vol/web
+
+USER 10001:10001
 EXPOSE 8000
-
-RUN python -m venv /py && \
-    /py/bin/pip install --upgrade pip && \
-    apk add --update --no-cache postgresql-client jpeg-dev && \
-    apk add --update --no-cache --virtual .tmp-build-deps \
-        build-base postgresql-dev musl-dev zlib zlib-dev && \
-    /py/bin/pip install -r /tmp/requirements.txt && \
-    rm -rf /tmp && \
-    apk del .tmp-build-deps && \
-    adduser \
-        --disabled-password \
-        --no-create-home \
-        django-user && \
-    mkdir -p /vol/web/media && \
-    mkdir -p /vol/web/static && \
-    chown -R django-user:django-user /vol && \
-    chmod -R 755 /vol
-
-ENV PATH="/py/bin:$PATH"
-
-USER django-user
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=2)"]
+# Worker heartbeat files in /dev/shm: the root filesystem can be read-only.
+CMD ["gunicorn", "airport_api.wsgi:application", \
+     "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", \
+     "--worker-tmp-dir", "/dev/shm", "--no-control-socket", \
+     "--access-logfile", "-", "--forwarded-allow-ips", "*"]
