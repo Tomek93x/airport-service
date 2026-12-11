@@ -52,3 +52,4 @@ Thumbs.db
 htmlcov/
 coverage.xml
 .pytest_cache/
+e2e.sqlite3

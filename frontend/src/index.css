@@ -33,7 +33,7 @@
   --ring: oklch(0.55 0.2 270);
   --highlight: oklch(0.8 0.16 75);
   --highlight-foreground: oklch(0.25 0.06 60);
-  --success: oklch(0.52 0.13 155);
+  --success: oklch(0.46 0.12 155);
   --seat-free: oklch(0.97 0.01 264);
   --seat-taken: oklch(0.86 0.01 264);
   --hero-from: oklch(0.32 0.14 272);

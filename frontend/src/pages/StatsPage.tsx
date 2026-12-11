@@ -146,7 +146,11 @@ export default function StatsPage() {
           }}
         >
           <ResponsiveContainer width="100%" height={260}>
-            <AreaChart data={bookings} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
+            <AreaChart
+              accessibilityLayer={false}
+              data={bookings}
+              margin={{ top: 8, right: 16, bottom: 0, left: -16 }}
+            >
               <defs>
                 <linearGradient id="tickets-fill" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.28} />
@@ -225,6 +229,7 @@ function HorizontalBars({
   return (
     <ResponsiveContainer width="100%" height={Math.max(160, data.length * 34 + 24)}>
       <BarChart
+        accessibilityLayer={false}
         data={data}
         layout="vertical"
         margin={{ top: 0, right: 40, bottom: 0, left: 8 }}

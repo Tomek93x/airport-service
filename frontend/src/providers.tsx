@@ -27,7 +27,6 @@ export function Providers({
                 position="top-center"
                 offset={{ top: 76 }}
                 mobileOffset={{ top: 72 }}
-                richColors
                 closeButton
               />
             </TooltipProvider>

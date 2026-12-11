@@ -14,6 +14,7 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.13"
+  NODE_VERSION: "24"
 
 jobs:
   lint:
@@ -73,6 +74,71 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           MINIMUM_GREEN: 90
           MINIMUM_ORANGE: 75
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r ../requirements.txt
+      - run: npm ci
+      - name: OpenAPI schema and generated types are up to date
+        run: |
+          python ../manage.py spectacular --format openapi-json --validate --fail-on-warn --file openapi.json
+          npm run api:types
+          git diff --exit-code -- openapi.json src/api/schema.d.ts
+        env:
+          DEBUG: "1"
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npx vitest run --coverage --coverage.reporter=text-summary
+      - run: npm run build
+
+  e2e:
+    name: End-to-end (Playwright)
+    needs: [frontend]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r ../requirements.txt
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
 
   chart:
     name: Helm chart
