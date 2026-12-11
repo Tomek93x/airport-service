@@ -1,20 +1,27 @@
-# Airport Service API
+# Airport Service
 
 [![CI](https://github.com/Tomek93x/airport-service/actions/workflows/ci.yml/badge.svg)](https://github.com/Tomek93x/airport-service/actions/workflows/ci.yml)
 [![Coverage](https://raw.githubusercontent.com/Tomek93x/airport-service/python-coverage-comment-action-data/badge.svg)](https://htmlpreview.github.io/?https://github.com/Tomek93x/airport-service/blob/python-coverage-comment-action-data/htmlcov/index.html)
 
-Projekt portfolio: **REST API w Django** do obsługi lotniska: lotniska, trasy, samoloty,
-załogi, rozkład lotów i **rezerwacja miejsc** z kontrolą zajętości.
+Projekt portfolio: **REST API w Django** do obsługi lotniska (lotniska, trasy, samoloty,
+załogi, rozkład lotów, **rezerwacja miejsc** z kontrolą zajętości) i **frontend w React**
+w stylu aplikacji linii lotniczej: wyszukiwarka, mapa trasy, interaktywna mapa miejsc,
+kreator rezerwacji i karty pokładowe.
 
 ## Demo
-**https://airport.tomaszherman.eu**: przycisk „Wypróbuj demo” loguje jednym kliknięciem na
-wspólne konto **tylko do odczytu**. Można przeglądać wszystkie zasoby w przeglądarce
-(DRF Browsable API) i w Swagger UI; próba zapisu zwraca `403`.
+**https://airport.tomaszherman.eu**: przycisk „Wypróbuj demo” zakłada jednym kliknięciem
+**konto gościa na 24 h** (bez rejestracji), na którym można naprawdę rezerwować i anulować
+miejsca. Konta gości i ich rezerwacje usuwa co godzinę CronJob.
+
+- API w przeglądarce: [/api/](https://airport.tomaszherman.eu/api/) (DRF Browsable API,
+  logowanie na wspólne konto demo **tylko do odczytu**: zapis zwraca `403`),
+- dokumentacja: [/swagger/](https://airport.tomaszherman.eu/swagger/).
 
 Dane demo to 12 lotnisk, 18 tras, flota 6 samolotów i rozkład lotów na najbliższe dwa
-tygodnie (odświeżany przy każdym wdrożeniu) z częściowo zajętymi miejscami.
+tygodnie (odświeżany co godzinę) z częściowo zajętymi miejscami.
 
-Lokalnie: `docker compose up --build` i http://localhost:8000.
+Lokalnie: `docker compose up --build` (API na http://localhost:8000) i `npm run dev`
+w `frontend/` (http://localhost:5173), szczegóły niżej.
 
 ## Co umie
 - **Rezerwacje:** zamówienie kilku biletów naraz w jednej transakcji; walidacja rzędu
@@ -28,22 +35,45 @@ Lokalnie: `docker compose up --build` i http://localhost:8000.
   zapytań liczonym per adres IP, a nie wspólnym dla wszystkich odwiedzających.
 - **Zdjęcia samolotów:** upload przez osobny endpoint (tylko admin).
 - **Dokumentacja:** OpenAPI 3 (drf-spectacular), Swagger UI, ReDoc, panel admina.
-- **Jakość:** 58 testów (78 z przypadkami `subTest`), pokrycie ~97%, testy liczby zapytań SQL, flake8, CI na
-  PostgreSQL.
-- **Wdrożenie:** obraz bez roota, chart Helm na k3s, migracje jako Job, HTTPS przez
+- **Frontend:** wyszukiwanie z filtrami (lotnisko, data, godziny, wolne miejsca)
+  i sortowaniem, mapa trasy (Leaflet, łuk ortodromy), mapa miejsc w SVG obsługiwana
+  myszą, dotykiem i klawiaturą, kreator rezerwacji z obsługą „miejsce zajęte
+  w międzyczasie”, karty pokładowe z kodem QR, panel statystyk, PL/EN, jasny i ciemny
+  motyw.
+- **Jakość:** 91 testów backendu (pokrycie ~98%, testy liczby zapytań SQL), 40 testów
+  komponentów (Vitest + Testing Library), 8 testów e2e (Playwright) z kontrolą
+  dostępności axe (WCAG 2 A/AA, oba motywy); CI na PostgreSQL.
+- **Wdrożenie:** dwa obrazy bez roota (gunicorn i nginx), chart Helm na k3s z routingiem
+  ścieżek w Ingressie, migracje jako Job, CronJob sprzątający demo, HTTPS przez
   cert-managera ([docs/deploy.md](docs/deploy.md)).
 
 ## Zrzuty ekranu
-| Strona startowa | Lista lotów (Browsable API) | Szczegóły lotu |
-|---|---|---|
-| ![Strona startowa z przyciskiem demo](docs/screenshots/landing.png) | ![Lista lotów z filtrem source=Warsaw](docs/screenshots/flights.png) | ![Lot z trasą, samolotem i załogą](docs/screenshots/flight-detail.png) |
+| Strona główna | Wyniki wyszukiwania |
+|---|---|
+| ![Strona główna z wyszukiwarką i popularnymi kierunkami](docs/screenshots/app-home.png) | ![Wyniki: karty lotów z czasem lotu i paskiem zajętości](docs/screenshots/app-search.png) |
 
-| Zamówienia konta demo | Swagger UI | Telefon (390 px) |
-|---|---|---|
-| ![Zamówienia z wolnymi miejscami w locie](docs/screenshots/orders.png) | ![Swagger UI](docs/screenshots/swagger.png) | <img src="docs/screenshots/landing-mobile.png" alt="Strona startowa na telefonie" width="200"> |
+| Lot: mapa trasy i mapa miejsc | Moje podróże |
+|---|---|
+| ![Lot WAW-JFK z łukiem trasy i trzema wybranymi miejscami](docs/screenshots/app-flight.png) | ![Karty pokładowe z kodami QR](docs/screenshots/app-trips.png) |
 
-Zrzuty robi `scripts/screenshots.py` (Playwright z zainstalowanym Chrome) na działającej
-aplikacji z danymi demo.
+| Statystyki (ciemny motyw) |
+|---|
+| ![Kafelki z liczbami, bilety dziennie, zajętość i popularne trasy](docs/screenshots/app-stats-dark.png) |
+
+Telefon (390 px):
+
+| Start | Wyniki | Mapa miejsc | Karta pokładowa |
+|---|---|---|---|
+| <img src="docs/screenshots/app-home-phone.png" alt="Strona główna na telefonie" width="190"> | <img src="docs/screenshots/app-search-phone.png" alt="Wyniki na telefonie" width="190"> | <img src="docs/screenshots/app-seats-phone.png" alt="Mapa miejsc z dwoma wybranymi miejscami" width="190"> | <img src="docs/screenshots/app-trips-phone.png" alt="Karta pokładowa z kodem QR" width="190"> |
+
+API (Browsable API i Swagger UI):
+
+| Lista lotów | Szczegóły lotu | Swagger UI |
+|---|---|---|
+| ![Lista lotów z filtrem source=Warsaw](docs/screenshots/flights.png) | ![Lot z trasą, samolotem i załogą](docs/screenshots/flight-detail.png) | ![Swagger UI](docs/screenshots/swagger.png) |
+
+Zrzuty robią `scripts/frontend_screenshots.py` i `scripts/screenshots.py` (Playwright
+z zainstalowanym Chrome) na działającej aplikacji z danymi demo.
 
 ## Uruchomienie
 
@@ -69,6 +99,16 @@ python manage.py runserver
 ```
 Bez `DATABASE_URL` aplikacja używa SQLite.
 
+### Frontend
+```bash
+cd frontend
+npm ci
+npm run dev          # http://localhost:5173, /api przekierowane do Django na :8000
+```
+Inne skrypty: `npm run build`, `npm test` (Vitest), `npm run e2e` (Playwright: sam
+uruchamia Django na świeżej bazie SQLite i zbudowany frontend), `npm run lint`,
+`npm run typecheck`, `npm run api:types` (typy TS ze schematu `openapi.json`).
+
 ### Konfiguracja (zmienne środowiskowe)
 | Zmienna | Domyślnie | Opis |
 |---|---|---|
@@ -82,19 +122,24 @@ Bez `DATABASE_URL` aplikacja używa SQLite.
 | `MEDIA_ROOT` | `media/` | katalog na zdjęcia samolotów |
 | `DEMO_USERNAME` | `demo` | konto za przyciskiem „Wypróbuj demo” |
 | `THROTTLE_ANON`, `THROTTLE_USER` | `100/day`, `1000/day` | limity zapytań |
+| `THROTTLE_GUEST` | `20/hour` | zakładanie kont gościa (per IP) |
+| `CORS_ALLOWED_ORIGINS` | localhost: 5173, 4173, 3000, 8080 | frontend na innym originie (w produkcji ten sam origin, CORS niepotrzebny) |
 
 ## API
 
 | Metoda i ścieżka | Opis |
 |---|---|
 | `POST /api/token/`, `POST /api/token/refresh/` | JWT: para tokenów, odświeżenie |
+| `POST /api/auth/guest/` | konto gościa na 24 h i para tokenów JWT |
+| `GET /api/auth/me/` | bieżący użytkownik (gość, tylko do odczytu, limit miejsc) |
+| `GET /api/airport/stats/` | statystyki dla panelu (publiczne, stała liczba zapytań) |
 | `GET/POST /api/airport/airports/` | lotniska |
 | `GET /api/airport/routes/`, `GET /api/airport/routes/{id}/` | trasy (zapis: admin) |
 | `GET /api/airport/airplanes/`, `GET .../{id}/` | samoloty z pojemnością (zapis: admin) |
 | `POST /api/airport/airplanes/{id}/upload-image/` | zdjęcie samolotu (admin) |
-| `GET /api/airport/flights/?source=&destination=&date=` | loty z liczbą wolnych miejsc |
+| `GET /api/airport/flights/?source=&destination=&date=` | loty z liczbą wolnych miejsc; też `departure_after`, `departure_before`, `min_seats`, `upcoming`, `ordering` |
 | `GET /api/airport/flights/{id}/` | lot z trasą, samolotem, załogą i zajętymi miejscami |
-| `GET/POST /api/airport/orders/`, `GET .../{id}/` | zamówienia zalogowanego użytkownika |
+| `GET/POST /api/airport/orders/`, `GET/DELETE .../{id}/` | zamówienia zalogowanego użytkownika; anulowanie do wylotu |
 | `GET/POST /api/airport/crews/`, `GET/POST /api/airport/airplane-types/` | załogi, typy samolotów |
 | `GET /health/`, `GET /ready/` | sondy: proces żyje / baza dostępna i zmigrowana |
 
@@ -114,10 +159,12 @@ curl -s -X POST localhost:8000/api/airport/orders/ \
 ```bash
 pytest --cov          # testy z raportem pokrycia
 flake8 .              # styl (cudzysłowy, nazwy, Django)
+cd frontend && npm test && npm run e2e
 ```
 CI (GitHub Actions) uruchamia flake8, sprawdza, czy migracje odpowiadają modelom,
-i testy na PostgreSQL 17 z pokryciem; po pushu do `main` buduje obraz i publikuje go
-w GHCR.
+i testy na PostgreSQL 17 z pokryciem. Dla frontendu: ESLint, Prettier, TypeScript,
+sprawdzenie, czy `openapi.json` i wygenerowane typy są aktualne, Vitest z pokryciem, build
+i Playwright. Po pushu do `main` buduje oba obrazy i publikuje je w GHCR.
 
 ### Liczba zapytań SQL: przed i po
 `airport/test_queries.py` buduje te same dane dla 1 i dla 5 obiektów i sprawdza, że liczba
@@ -175,20 +222,79 @@ Co było przyczyną:
   --migrated` czeka, aż baza ma wszystkie migracje, których oczekuje kod obrazu (ten sam
   wzorzec co w JobRadar).
 - **Seed odświeżający rozkład.** `seed_demo` jest idempotentny i dokłada loty na brakujące
-  dni, więc demo po każdym wdrożeniu ma loty na najbliższe dwa tygodnie, bez crona.
+  dni; uruchamia go Job przy każdym wdrożeniu i co godzinę CronJob (razem
+  z `cleanup_guests`), więc demo zawsze ma loty na najbliższe dwa tygodnie.
 - **WhiteNoise i Django dla mediów.** Statyki są w obrazie (manifest z hashami), zdjęcia
   samolotów na małym wolumenie serwowane przez Django. Przy większym ruchu media
   powędrowałyby do object storage.
 - **SQLite lokalnie, PostgreSQL w CI i produkcji.** Ta sama konfiguracja przez
   `DATABASE_URL`; testy liczby zapytań dają te same wyniki na obu bazach.
 
+## Frontend – decyzje techniczne
+- **Osobna aplikacja SPA, ten sam origin.** React 19 + TypeScript + Vite, zbudowany do
+  plików statycznych i serwowany przez nginx w osobnym kontenerze. Ingress kieruje `/api`,
+  `/admin`, `/static`, `/media`, `/swagger` i `/demo` do Django, resztę do frontendu, więc
+  przeglądarka nie potrzebuje CORS, a cookies i CSP są proste.
+- **Klient API z OpenAPI.** `manage.py spectacular` eksportuje schemat do
+  `frontend/openapi.json`, `openapi-typescript` generuje typy, a `openapi-fetch` daje
+  w pełni typowane wywołania (ścieżki, parametry, ciała). CI pada, gdy schemat albo typy
+  są nieaktualne. Żeby ciała żądań nie zawierały pól tylko do odczytu, schemat ma osobne
+  komponenty żądań (`COMPONENT_SPLIT_REQUEST`).
+- **JWT z odświeżaniem.** Access token idzie w nagłówku; na `401` klient raz odświeża
+  token (równoległe żądania czekają na to samo odświeżenie) i ponawia żądanie. Tokeny są
+  w `localStorage`: to świadomy kompromis dla dema z kontami gości i ścisłym CSP; produkcyjna
+  linia lotnicza trzymałaby refresh token w ciasteczku `httpOnly`.
+- **Demo jako konto gościa.** `POST /api/auth/guest/` zakłada konto `guest-…` z limitem
+  6 miejsc na zamówienie i limitem tworzenia per IP. Wejście na stronę z danymi bez sesji
+  zakłada gościa automatycznie. Stare konto demo tylko do odczytu zostaje dla Browsable API.
+- **Stan wyszukiwania w URL.** Filtry, sortowanie i strona są w query stringu
+  (walidowanym przy odczycie), więc wyniki da się udostępnić i działa przycisk Wstecz.
+  Godziny filtra są w strefie użytkownika i przeliczane na UTC przed wysłaniem.
+- **Mapa miejsc w SVG zgodna ze wzorcem ARIA grid.** Jeden tab stop, strzałki,
+  Home/End, PageUp/PageDown, Enter/spacja; każde miejsce ma etykietę „Rząd 12, miejsce C,
+  wolne”. Litery pomijają `I`, przejścia wynikają z liczby miejsc w rzędzie (2-2, 3-3,
+  3-3-3…). Wybór jest w `sessionStorage`, więc przeżywa przejście do kreatora i odświeżenie.
+- **Konflikt „miejsce zajęte w międzyczasie”.** API zwraca `400` z `code: seat_taken`
+  i listą zajętych miejsc; kreator odświeża mapę, usuwa stracone miejsca z wyboru,
+  podświetla je i wraca do kroku wyboru, zachowując wpisane nazwiska. Test e2e odtwarza
+  to drugim gościem rezerwującym to samo miejsce przez API.
+- **Mapa trasy.** Łuk ortodromy liczony w TS (bez dodatkowej biblioteki), samolot w połowie
+  trasy obrócony zgodnie z kursem. Kafelki OpenStreetMap; ciemny motyw odwraca je filtrem
+  CSS zamiast ładować drugi zestaw kafelków.
+- **Wydajność.** Mapa (Leaflet) i wykresy (Recharts) ładują się tylko na swoich stronach;
+  silnik animacji Framer Motion przez `LazyMotion` po pierwszym renderze, a animacje nad
+  zgięciem strony są w CSS, więc tekst LCP jest widoczny od pierwszej klatki. Zdjęcia
+  kierunków mają wersje 480 i 800 px (`srcset`), assety z hashami są cache'owane na rok.
+  Lighthouse (desktop): wydajność 91–94, dostępność, dobre praktyki i SEO 100. Na
+  symulowanym słabym telefonie wydajność to ok. 50–70: aplikacja renderowana w przeglądarce
+  musi najpierw pobrać i wykonać React; następnym krokiem byłby prerendering strony głównej.
+- **Dostępność sprawdzana automatycznie.** axe w Playwright na wszystkich stronach w obu
+  motywach (zero naruszeń WCAG 2 A/AA); znalazł m.in. suwak bez nazwy i dwa kolory
+  o kontraście poniżej 4,5:1, które poprawiłem. Wykresy mają dane także w tabeli.
+- **Kolory wykresów sprawdzone, nie na oko.** Paleta serii przeszła walidator
+  (rozróżnialność przy daltonizmie i kontrast 3:1 w obu motywach). Bilety i zamówienia
+  dziennie różnią się o dwa rzędy wielkości, więc wykres pokazuje jedną serię, a drugą
+  w tooltipie i tabeli zamiast dwóch osi.
+- **Zdjęcia na wolnych licencjach.** `scripts/fetch_destination_images.py` pobiera je
+  z Wikimedia Commons przez API (tylko CC0, PD, CC BY, CC BY-SA), kadruje do webp i zapisuje
+  autora i licencję, które są podpisane na każdej karcie.
+- **Testy na dwóch poziomach.** Komponenty z MSW (sieć zamockowana na poziomie `fetch`,
+  więc testowany jest też prawdziwy klient API) i e2e na prawdziwym stosie: Django
+  z czystą bazą i seedem plus produkcyjny build frontendu.
+
 ## Struktura
 ```
 airport/            modele, serializery, viewsety, admin, uprawnienia, testy
-  management/       seed_demo, wait_for_db
+  management/       seed_demo, wait_for_db, cleanup_guests
+  accounts.py       konta gości, /api/auth/me/
+  stats.py          endpoint statystyk
   pages.py          strona startowa, logowanie demo, /health/, /ready/
 airport_api/        ustawienia, URL-e, middleware sond
+frontend/           aplikacja React (Vite), Dockerfile z nginx, testy Vitest i Playwright
+  src/api/          klient i typy wygenerowane z OpenAPI, hooki TanStack Query
+  src/components/   mapa miejsc, mapa trasy, karty lotów, layout, shadcn/ui
+  src/pages/        strony (leniwie ładowane)
 deploy/helm/        chart Helm (k3s, Traefik, cert-manager)
 docs/               wdrożenie, zrzuty ekranu
-scripts/            zrzuty ekranu (Playwright)
+scripts/            zrzuty ekranu (Playwright), zdjęcia kierunków z Wikimedia Commons
 ```

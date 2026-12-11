@@ -43,6 +43,8 @@ async def pick_seats(page, count):
 
 async def book(page, base_url):
     """Search WAW -> LHR, open a flight, book two seats; ends on /trips."""
+    # forget seats picked earlier (kept per flight in sessionStorage)
+    await page.evaluate("sessionStorage.clear()")
     await page.goto(f"{base_url}/flights?from=WAW&to=LHR")
     await page.get_by_role("link", name="Warsaw – London").first.click()
     await page.get_by_role("grid", name="Mapa miejsc").wait_for()
@@ -55,6 +57,8 @@ async def book(page, base_url):
     await page.get_by_role("button", name="Dalej", exact=True).click()
     await page.get_by_role("button", name="Potwierdź rezerwację").click()
     await page.wait_for_url("**/trips")
+    toast = page.get_by_text("Zarezerwowano!")
+    await toast.wait_for(state="hidden", timeout=15_000)
 
 
 async def desktop(browser, base_url, out):
@@ -73,8 +77,11 @@ async def desktop(browser, base_url, out):
     await page.get_by_role("link", name="Warsaw – New York").first.click()
     await page.get_by_role("grid", name="Mapa miejsc").wait_for()
     await pick_seats(page, 3)
+    await page.set_viewport_size({"width": 1280, "height": 1240})
+    await page.evaluate("window.scrollTo(0, 0)")
     await settle(page)
-    await page.screenshot(path=out / "app-flight.png", full_page=True)
+    await page.screenshot(path=out / "app-flight.png")
+    await page.set_viewport_size(DESKTOP)
 
     await book(page, base_url)
     await settle(page)
