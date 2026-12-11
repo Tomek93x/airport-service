@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -235,7 +235,7 @@ function SeatShape({
         rx={10}
         className="fill-none stroke-ring stroke-[2.5] opacity-0 group-focus-visible:opacity-100"
       />
-      <motion.g
+      <m.g
         initial={false}
         animate={{ scale: selected ? 1.08 : 1 }}
         whileHover={taken ? undefined : { scale: selected ? 1.1 : 1.06 }}
@@ -273,7 +273,7 @@ function SeatShape({
         />
         <AnimatePresence>
           {selected && (
-            <motion.path
+            <m.path
               key="check"
               d={`M ${SEAT * 0.3} ${SEAT * 0.56} l ${SEAT * 0.13} ${SEAT * 0.13} l ${SEAT * 0.27} -${SEAT * 0.3}`}
               fill="none"
@@ -296,9 +296,9 @@ function SeatShape({
             className="stroke-muted-foreground/60"
           />
         )}
-      </motion.g>
+      </m.g>
       {flashing && (
-        <motion.rect
+        <m.rect
           width={SEAT}
           height={SEAT}
           rx={8}

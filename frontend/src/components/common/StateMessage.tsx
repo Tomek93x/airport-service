@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { CloudOff, Plane, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,7 +26,7 @@ export function StateMessage({
   className,
 }: StateMessageProps) {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       role={tone === 'error' ? 'alert' : 'status'}
@@ -48,7 +48,7 @@ export function StateMessage({
       <h2 className="text-xl font-semibold">{title}</h2>
       {body && <p className="text-muted-foreground">{body}</p>}
       {action && <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div>}
-    </motion.div>
+    </m.div>
   )
 }
 

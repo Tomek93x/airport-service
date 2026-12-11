@@ -28,6 +28,8 @@ HEADERS = {
 }
 ALLOWED = re.compile(r"^(CC0|Public domain|PD|CC BY(-SA)? [0-9.]+)", re.I)
 SIZE = (800, 520)
+# smaller copy for phones (srcset)
+SMALL_WIDTH = 480
 
 # airport code: Commons search (quality images first)
 DESTINATIONS = {
@@ -101,7 +103,15 @@ def save(url, path):
         new_height = int(width / ratio)
         top = (height - new_height) // 2
         image = image.crop((0, top, width, top + new_height))
-    image.resize(SIZE, Image.LANCZOS).save(path, "WEBP", quality=72, method=6)
+    image = image.resize(SIZE, Image.LANCZOS)
+    image.save(path, "WEBP", quality=64, method=6)
+    save_small(image, path)
+
+
+def save_small(image, path):
+    height = round(SMALL_WIDTH * SIZE[1] / SIZE[0])
+    small = image.resize((SMALL_WIDTH, height), Image.LANCZOS)
+    small.save(path.with_name(f"{path.stem}-480.webp"), "WEBP", quality=70)
 
 
 def main():

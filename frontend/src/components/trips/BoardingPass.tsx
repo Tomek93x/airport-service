@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { Plane } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useTranslation } from 'react-i18next'
@@ -23,7 +23,7 @@ export function BoardingPass({
   const { flight } = ticket
   const code = seatCode(ticket)
   return (
-    <motion.article
+    <m.article
       initial={{ opacity: 0, y: 12, rotateX: -8 }}
       animate={{ opacity: 1, y: 0, rotateX: 0 }}
       transition={{ delay: index * 0.05 }}
@@ -89,7 +89,7 @@ export function BoardingPass({
         </div>
         <p className="font-display text-2xl font-bold sm:hidden">{code}</p>
       </div>
-    </motion.article>
+    </m.article>
   )
 }
 

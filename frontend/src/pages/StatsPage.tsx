@@ -28,6 +28,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatNumber } from '@/lib/format'
 
+// Fixed chart heights: the skeleton reserves the same space, so nothing jumps on load.
+const LINE_CHART_HEIGHT = 260
+const BAR_CHART_HEIGHT = 364
+
 const AXIS = { fontSize: 12, fill: 'var(--muted-foreground)' }
 const TOOLTIP = {
   contentStyle: {
@@ -138,6 +142,7 @@ export default function StatsPage() {
         <ChartCard
           title={t('stats.bookings')}
           loading={stats.isPending}
+          height={LINE_CHART_HEIGHT}
           empty={bookings.length === 0}
           className="lg:col-span-2"
           table={{
@@ -145,7 +150,7 @@ export default function StatsPage() {
             rows: bookings.map((day) => [day.label, day.orders, day.tickets]),
           }}
         >
-          <ResponsiveContainer width="100%" height={260}>
+          <ResponsiveContainer width="100%" height={LINE_CHART_HEIGHT}>
             <AreaChart
               accessibilityLayer={false}
               data={bookings}
@@ -190,6 +195,7 @@ export default function StatsPage() {
         <ChartCard
           title={t('stats.occupancyByRoute')}
           loading={stats.isPending}
+          height={BAR_CHART_HEIGHT}
           empty={occupancy.length === 0}
           table={{
             head: [t('flight.route'), '%', t('stats.upcoming')],
@@ -202,6 +208,7 @@ export default function StatsPage() {
         <ChartCard
           title={t('stats.popularRoutes')}
           loading={stats.isPending}
+          height={BAR_CHART_HEIGHT}
           empty={popular.length === 0}
           table={{
             head: [t('flight.route'), t('stats.ticketsSeries')],
@@ -227,7 +234,7 @@ function HorizontalBars({
   tooltipName: string
 }) {
   return (
-    <ResponsiveContainer width="100%" height={Math.max(160, data.length * 34 + 24)}>
+    <ResponsiveContainer width="100%" height={BAR_CHART_HEIGHT}>
       <BarChart
         accessibilityLayer={false}
         data={data}
@@ -276,6 +283,7 @@ function ChartCard({
   loading,
   empty,
   table,
+  height,
   className,
   children,
 }: {
@@ -283,6 +291,7 @@ function ChartCard({
   loading: boolean
   empty: boolean
   table: { head: string[]; rows: (string | number)[][] }
+  height: number
   className?: string
   children: ReactNode
 }) {
@@ -296,9 +305,13 @@ function ChartCard({
       </CardHeader>
       <CardContent>
         {loading ? (
-          <Skeleton className="h-60 w-full" />
+          <Skeleton className="w-full" style={{ height: height + 32 }} />
         ) : empty ? (
-          <StateMessage icon={BarChart3} title={t('stats.noData')} className="border-none py-8" />
+          <StateMessage
+            icon={BarChart3}
+            title={t('stats.noData')}
+            className="justify-center border-none"
+          />
         ) : (
           <>
             <div aria-hidden>{children}</div>

@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -17,7 +17,7 @@ export function DestinationCard({
   const language = i18n.language === 'en' ? 'en' : 'pl'
   const { credit } = destination
   return (
-    <motion.article
+    <m.article
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
@@ -30,6 +30,8 @@ export function DestinationCard({
       >
         <img
           src={destination.image}
+          srcSet={`${destination.image.replace('.webp', '-480.webp')} 480w, ${destination.image} 800w`}
+          sizes="(min-width: 1024px) 368px, (min-width: 640px) 50vw, 100vw"
           alt=""
           width={800}
           height={520}
@@ -71,6 +73,6 @@ export function DestinationCard({
           {credit.licence}
         </a>
       </p>
-    </motion.article>
+    </m.article>
   )
 }

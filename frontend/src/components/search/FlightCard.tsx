@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { ChevronRight, Plane } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -16,7 +16,7 @@ export function FlightCard({ flight, index = 0 }: { flight: FlightListItem; inde
   const minutes = durationMinutes(flight.departure_time, flight.arrival_time)
   const few = flight.tickets_available <= 10
   return (
-    <motion.li
+    <m.li
       layout
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
@@ -93,7 +93,7 @@ export function FlightCard({ flight, index = 0 }: { flight: FlightListItem; inde
           </span>
         </div>
       </Link>
-    </motion.li>
+    </m.li>
   )
 }
 

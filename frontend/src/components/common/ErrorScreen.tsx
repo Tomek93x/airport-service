@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { Home, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -20,7 +20,7 @@ export function ErrorScreen({ code, title, body }: { code: string; title: string
             strokeDasharray="5 7"
           />
         </svg>
-        <motion.svg
+        <m.svg
           viewBox="0 0 24 24"
           className="absolute top-0 left-0 size-8 text-primary"
           initial={{ x: 0, y: 40, rotate: -30 }}
@@ -33,7 +33,7 @@ export function ErrorScreen({ code, title, body }: { code: string; title: string
             d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"
             transform="rotate(90 12 12)"
           />
-        </motion.svg>
+        </m.svg>
       </div>
       <p className="rounded-lg bg-foreground px-4 py-1 font-mono text-4xl font-bold tracking-[0.3em] text-background">
         {code}

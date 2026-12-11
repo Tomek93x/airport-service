@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router'
@@ -20,19 +19,13 @@ export function Layout() {
         {t('nav.skip')}
       </a>
       <Header />
-      <main id="main" tabIndex={-1} className="flex-1 pb-24 outline-none md:pb-0">
-        {/* Fade in only: an exit animation ("wait" mode) can stall while the next lazy page
-            suspends, leaving an invisible page. */}
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-        >
+      <main id="main" tabIndex={-1} className="min-h-dvh flex-1 pb-24 outline-none md:pb-0">
+        {/* CSS fade-in per route: visible from the first paint, no JS animation engine. */}
+        <div key={location.pathname} className="animate-in duration-300 fade-in">
           <Suspense fallback={<PageSkeleton />}>
             <Outlet />
           </Suspense>
-        </motion.div>
+        </div>
       </main>
       <Footer />
       <MobileNav />

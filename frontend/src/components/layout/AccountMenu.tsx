@@ -21,7 +21,7 @@ export function AccountMenu() {
 
   if (status !== 'authenticated' || !user) {
     return (
-      <Button asChild size="sm" variant="outline" className="ml-1">
+      <Button asChild size="sm" variant="outline" className="ml-1" aria-label={t('auth.login')}>
         <Link to="/login">
           <LogIn aria-hidden /> <span className="hidden sm:inline">{t('auth.login')}</span>
         </Link>

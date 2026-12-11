@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 
 import { occupancy } from '@/lib/format'
@@ -27,7 +27,7 @@ export function OccupancyBar({
         aria-valuenow={percent}
         aria-label={t('flight.occupancy', { percent })}
       >
-        <motion.div
+        <m.div
           className={cn('h-full rounded-full', tone)}
           initial={{ width: 0 }}
           animate={{ width: `${percent}%` }}

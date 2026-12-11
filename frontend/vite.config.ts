@@ -23,19 +23,8 @@ export default defineConfig({
   },
   server: { proxy },
   preview: { proxy },
-  build: {
-    rollupOptions: {
-      output: {
-        // Heavy libraries in their own chunks: the home page does not load the map or charts.
-        manualChunks(id) {
-          if (id.includes('node_modules/leaflet') || id.includes('react-leaflet')) return 'map'
-          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-'))
-            return 'charts'
-          return undefined
-        },
-      },
-    },
-  },
+  // No manual chunks: lazy routes already keep the map (Leaflet) and charts (Recharts)
+  // out of the start-up bundle; manual chunks pulled shared code into the home page.
   test: {
     environment: 'jsdom',
     globals: true,

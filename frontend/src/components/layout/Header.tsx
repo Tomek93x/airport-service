@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router'
 
@@ -15,7 +15,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
-        <Link to="/" className="rounded-lg" aria-label="Airport Service">
+        <Link to="/" className="rounded-lg">
           <Logo />
         </Link>
         <nav aria-label={t('nav.main')} className="ml-6 hidden md:block">
@@ -36,7 +36,7 @@ export function Header() {
                     <>
                       {t(`nav.${item.key}`)}
                       {isActive && (
-                        <motion.span
+                        <m.span
                           layoutId="nav-underline"
                           className="absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-primary"
                         />

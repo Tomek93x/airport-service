@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
@@ -83,7 +83,7 @@ export default function BookingPage() {
       )}
 
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div
+        <m.div
           key={step === 0 ? 'seats' : 'details'}
           initial={{ opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0 }}
@@ -122,7 +122,7 @@ export default function BookingPage() {
               onDone={selection.clear}
             />
           )}
-        </motion.div>
+        </m.div>
       </AnimatePresence>
     </div>
   )
@@ -144,7 +144,7 @@ function Stepper({ step }: { step: number }) {
             className="space-y-2"
           >
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-              <motion.div
+              <m.div
                 className="h-full bg-primary"
                 initial={false}
                 animate={{ width: state === 'todo' ? '0%' : '100%' }}

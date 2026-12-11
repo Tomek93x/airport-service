@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { BookOpenText, MapPinned, Search, Sparkles, Ticket } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -51,40 +51,19 @@ export default function HomePage() {
       <section className="relative overflow-hidden bg-gradient-to-br from-hero-from to-hero-to text-white">
         <HeroBackdrop />
         <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-10 sm:pt-20 sm:pb-16">
-          <motion.p
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-medium text-white/90 ring-1 ring-white/20"
-          >
+          <p className="mb-3 inline-flex animate-in items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-medium text-white/90 ring-1 ring-white/20 duration-500 fade-in">
             <Sparkles className="size-4 text-highlight" aria-hidden />
             {t('home.eyebrow')}
-          </motion.p>
-          <motion.h1
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-            className="max-w-3xl text-4xl font-extrabold sm:text-6xl"
-          >
-            {t('home.title')}
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="mt-4 max-w-2xl text-lg text-white/85"
-          >
-            {t('home.lead')}
-          </motion.p>
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-          >
+          </p>
+          {/* Heading and lead are the LCP candidates: no entry animation on them. */}
+          <h1 className="max-w-3xl text-4xl font-extrabold sm:text-6xl">{t('home.title')}</h1>
+          <p className="mt-4 max-w-2xl text-lg text-white/85">{t('home.lead')}</p>
+          <div className="animate-in duration-500 fade-in slide-in-from-bottom-3">
             <SearchForm
               className="mt-8"
               onSearch={(value) => navigate(`/flights?${writeSearch(value)}`)}
             />
-          </motion.div>
+          </div>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button
               size="lg"
@@ -119,7 +98,7 @@ export default function HomePage() {
           <p className="mt-2 max-w-3xl text-muted-foreground">{t('home.howLead')}</p>
           <ol className="mt-8 grid gap-4 md:grid-cols-3">
             {STEPS.map(({ key, icon: Icon }, index) => (
-              <motion.li
+              <m.li
                 key={key}
                 initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -135,7 +114,7 @@ export default function HomePage() {
                 </span>
                 <h3 className="text-lg font-semibold">{t(`home.steps.${key}.title`)}</h3>
                 <p className="mt-1 text-muted-foreground">{t(`home.steps.${key}.body`)}</p>
-              </motion.li>
+              </m.li>
             ))}
           </ol>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -169,7 +148,7 @@ function HeroBackdrop() {
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill="url(#hero-dots)" />
-      <motion.path
+      <m.path
         d="M -40 360 C 300 80, 700 60, 1400 220"
         fill="none"
         stroke="white"

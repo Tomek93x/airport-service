@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { ArrowRight, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -33,7 +33,7 @@ export function SelectionBar({
                 const seat = parseSeatKey(key)!
                 const code = seatCode(seat)
                 return (
-                  <motion.li
+                  <m.li
                     key={key}
                     layout
                     initial={{ opacity: 0, scale: 0.6 }}
@@ -48,7 +48,7 @@ export function SelectionBar({
                     >
                       {code} <X className="size-3" aria-hidden />
                     </button>
-                  </motion.li>
+                  </m.li>
                 )
               })}
             </AnimatePresence>
