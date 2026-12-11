@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Airport Service · REST API lotów i rezerwacji</title>
+  <meta name="description" content="Airport Service: REST API w Django do zarządzania lotniskami, lotami i rezerwacją miejsc. Demo tylko do odczytu.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈</text></svg>">
+  <style>
+    :root {
+      --bg: #f7f7fb; --surface: #ffffff; --text: #1c1d26; --muted: #5b5e70;
+      --border: #e3e4ee; --accent: #4f46e5; --accent-soft: #eef0ff; --error: #b42318;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12131a; --surface: #1b1c25; --text: #ececf3; --muted: #a3a6b8;
+        --border: #2c2e3b; --accent: #8b85ff; --accent-soft: #24244a; --error: #ff8a80;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+      font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 4rem 1.5rem 3rem; }
+    h1 { font-size: clamp(2.1rem, 6vw, 3.2rem); line-height: 1.1; margin: 0 0 .5rem; letter-spacing: -.02em; }
+    .lead { font-size: 1.2rem; color: var(--accent); font-weight: 600; margin: 0 0 1rem; }
+    .muted { color: var(--muted); }
+    header p { max-width: 42rem; }
+    .actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; margin: 1.75rem 0 .5rem; }
+    .actions form { margin: 0; }
+    .btn { display: inline-flex; align-items: center; padding: .6rem 1.1rem; border-radius: 999px;
+      text-decoration: none; font: inherit; font-weight: 600; font-size: .95rem; cursor: pointer;
+      border: 1px solid var(--border); color: var(--text); background: var(--surface); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn:hover { border-color: var(--accent); }
+    .btn:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .note { font-size: .9rem; }
+    .error { color: var(--error); font-weight: 600; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin: 2.5rem 0; }
+    .stat, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.1rem 1.3rem; }
+    .stat b { display: block; font-size: 1.8rem; line-height: 1.2; }
+    h2 { font-size: 1.3rem; margin: 2.5rem 0 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .card h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: .93rem; }
+    code { font-size: .85rem; background: var(--accent-soft); color: var(--accent); padding: .1rem .35rem; border-radius: 6px; }
+    ul.endpoints { padding-left: 1.1rem; margin: 0; }
+    ul.endpoints li { margin: .2rem 0; }
+    a { color: var(--accent); }
+    footer { color: var(--muted); font-size: .85rem; margin-top: 3.5rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Airport Service</h1>
+      <p class="lead">REST API lotów i rezerwacji miejsc</p>
+      <p class="muted">Backend w Django REST Framework: lotniska, trasy, samoloty, załogi,
+        rozkład lotów i zamówienia biletów z kontrolą wolnych miejsc. Uwierzytelnianie JWT,
+        dokumentacja OpenAPI, panel administracyjny.</p>
+      {% for message in messages %}<p class="error" role="alert">{{ message }}</p>{% endfor %}
+      <div class="actions">
+        {% if is_demo %}
+          <a class="btn primary" href="{% url 'airport:api-root' %}">Przeglądaj API</a>
+          <form method="post" action="{% url 'rest_framework:logout' %}">
+            {% csrf_token %}<input type="hidden" name="next" value="/">
+            <button class="btn" type="submit">Wyloguj z demo</button>
+          </form>
+        {% else %}
+          <form method="post" action="{% url 'demo-login' %}">
+            {% csrf_token %}
+            <button class="btn primary" type="submit">Wypróbuj demo</button>
+          </form>
+        {% endif %}
+        <a class="btn" href="{% url 'swagger-ui' %}">Swagger UI</a>
+        <a class="btn" href="{% url 'redoc' %}">ReDoc</a>
+        <a class="btn" href="{{ github_url }}">Kod na GitHubie</a>
+      </div>
+      <p class="muted note">Demo loguje jednym kliknięciem na wspólne konto <b>tylko do odczytu</b>:
+        można przeglądać wszystkie zasoby w przeglądarce (DRF Browsable API) i w Swagger UI,
+        a próba zapisu zwraca 403.</p>
+    </header>
+
+    <section class="stats" aria-label="Dane demo">
+      <div class="stat"><b>{{ airports }}</b><span class="muted">lotnisk</span></div>
+      <div class="stat"><b>{{ routes }}</b><span class="muted">tras</span></div>
+      <div class="stat"><b>{{ upcoming_flights }}</b><span class="muted">nadchodzących lotów</span></div>
+    </section>
+
+    <h2>Co warto zobaczyć</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>Wyszukiwanie lotów</h3>
+        <p>Filtry po lotnisku wylotu, celu i dacie; liczba wolnych miejsc liczona w tym samym zapytaniu SQL.</p>
+        <ul class="endpoints">
+          <li><a href="{% url 'airport:flight-list' %}?source=Warsaw"><code>/flights/?source=Warsaw</code></a></li>
+        </ul>
+      </article>
+      <article class="card">
+        <h3>Szczegóły lotu</h3>
+        <p>Trasa, samolot z pojemnością, załoga i zajęte miejsca.</p>
+        <ul class="endpoints"><li><a href="{% url 'airport:flight-list' %}"><code>/flights/{id}/</code></a></li></ul>
+      </article>
+      <article class="card">
+        <h3>Zamówienia</h3>
+        <p>Rezerwacja kilku miejsc naraz w transakcji, walidacja rzędu i miejsca, ochrona przed podwójną sprzedażą.</p>
+        <ul class="endpoints"><li><a href="{% url 'airport:order-list' %}"><code>/orders/</code></a></li></ul>
+      </article>
+    </div>
+
+    <footer>Projekt portfolio · <a href="https://tomaszherman.eu">Tomasz Herman</a></footer>
+  </div>
+</body>
+</html>

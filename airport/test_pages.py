@@ -1,0 +1,98 @@
+from io import StringIO
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db.utils import OperationalError
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from airport.models import Airport, Flight, Order, Route
+
+
+class PageTests(TestCase):
+    def test_home_shows_the_demo_button(self):
+        res = self.client.get(reverse("home"))
+        self.assertContains(res, "Wypróbuj demo")
+
+    def test_home_after_demo_login_offers_logout(self):
+        get_user_model().objects.create(username="demo")
+        self.client.post(reverse("demo-login"))
+        res = self.client.get(reverse("home"))
+        self.assertContains(res, "Wyloguj z demo")
+
+    def test_health(self):
+        res = self.client.get(reverse("health"))
+        self.assertEqual(res.json(), {"status": "ok"})
+
+    def test_ready(self):
+        res = self.client.get(reverse("ready"))
+        self.assertEqual(res.status_code, 200)
+
+    def test_ready_with_pending_migrations(self):
+        with mock.patch(
+            "airport.pages.MigrationExecutor.migration_plan",
+            return_value=["0003"],
+        ):
+            res = self.client.get(reverse("ready"))
+        self.assertEqual(res.status_code, 503)
+
+    def test_ready_without_database(self):
+        with mock.patch(
+            "airport.pages.MigrationExecutor", side_effect=OperationalError
+        ):
+            res = self.client.get(reverse("ready"))
+        self.assertEqual(res.status_code, 503)
+
+    def test_openapi_schema(self):
+        res = self.client.get(reverse("schema"))
+        self.assertEqual(res.status_code, 200)
+
+
+class CommandTests(TestCase):
+    def test_seed_demo_is_idempotent(self):
+        call_command("seed_demo", days=3, stdout=StringIO())
+        counts = (Airport.objects.count(), Route.objects.count(),
+                  Flight.objects.count(), Order.objects.count())
+        call_command("seed_demo", days=3, stdout=StringIO())
+
+        self.assertEqual(counts, (Airport.objects.count(),
+                                  Route.objects.count(),
+                                  Flight.objects.count(),
+                                  Order.objects.count()))
+        demo = get_user_model().objects.get(username="demo")
+        self.assertFalse(demo.has_usable_password())
+        self.assertFalse(demo.is_staff)
+        self.assertTrue(Order.objects.filter(
+            user=demo, tickets__flight__departure_time__gte=timezone.now()
+        ).exists())
+
+    def test_seed_demo_extends_the_schedule(self):
+        call_command("seed_demo", days=2, stdout=StringIO())
+        before = Flight.objects.count()
+        call_command("seed_demo", days=4, stdout=StringIO())
+        self.assertGreater(Flight.objects.count(), before)
+
+    def test_wait_for_db(self):
+        out = StringIO()
+        call_command("wait_for_db", migrated=True, stdout=out)
+        self.assertIn("database ready", out.getvalue())
+
+    def test_wait_for_db_times_out(self):
+        with mock.patch(
+            "airport.management.commands.wait_for_db.Command.db_state",
+            return_value="connection refused",
+        ), mock.patch("time.sleep"):
+            with self.assertRaises(CommandError):
+                call_command("wait_for_db", timeout=0, stdout=StringIO())
+
+    def test_wait_for_db_retries(self):
+        with mock.patch(
+            "django.db.connection.ensure_connection",
+            side_effect=[OperationalError("down"), None],
+        ), mock.patch("time.sleep"):
+            out = StringIO()
+            call_command("wait_for_db", stdout=out)
+        self.assertIn("waiting: down", out.getvalue())
