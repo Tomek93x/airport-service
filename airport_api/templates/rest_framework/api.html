@@ -1,0 +1,7 @@
+{% extends "rest_framework/base.html" %}
+{% load static %}
+
+{# Browsable API pages: the app's icon instead of a /favicon.ico guess. #}
+{% block style %}{{ block.super }}
+  <link rel="icon" href="{% static 'airport/favicon.svg' %}" type="image/svg+xml">
+{% endblock %}

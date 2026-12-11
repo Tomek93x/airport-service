@@ -115,3 +115,24 @@ class CommandTests(TestCase):
             out = StringIO()
             call_command("wait_for_db", stdout=out)
         self.assertIn("waiting: down", out.getvalue())
+
+
+class FaviconTests(TestCase):
+    def test_browsable_api_and_landing_link_the_icon(self):
+        get_user_model().objects.create(username="demo")
+        self.client.post(reverse("demo-login"))
+        for url, accept in ((reverse("airport:api-root"), "text/html"),
+                            (reverse("home"), "text/html")):
+            with self.subTest(url=url):
+                res = self.client.get(url, HTTP_ACCEPT=accept)
+                self.assertContains(res, "/static/airport/favicon.svg")
+
+    def test_swagger_uses_the_app_icon(self):
+        res = self.client.get(reverse("swagger-ui"))
+        self.assertContains(res, "/static/airport/favicon.svg")
+
+    def test_favicon_ico_at_the_site_root(self):
+        # ReDoc and the admin do not link an icon; browsers ask the root.
+        res = self.client.get("/favicon.ico")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Content-Type"], "image/x-icon")
