@@ -147,8 +147,10 @@ razem z CSS zamiast po nim.
 - Mapa miejsc (ponad 300 foteli) nie tworzy już obiektu animacji Framer Motion dla
   każdego fotela: powiększenie przy wyborze, najechaniu i kliknięciu oraz rysowany
   znacznik to przejścia CSS (`.seat-body`, `.seat-check` w `index.css`, z
-  `prefers-reduced-motion`). Kontener ma `content-visibility: auto`, więc przeglądarka nie
-  układa mapy, dopóki nie zbliży się ona do ekranu (na telefonie jest pod mapą trasy).
+  `prefers-reduced-motion`).
+- Wypróbowane i cofnięte: `content-visibility: auto` na mapie miejsc. Nie dało mierzalnego
+  zysku, a zastępczy rozmiar poszerzał stronę na telefonie (CLS 0,07–0,24 na runnerze CI,
+  przesuwał się dolny pasek nawigacji).
 - Wyniki: `/flights` 77–82, `/flights/:id` 60–72 w kolejnych seriach po 5 przebiegów.
   Strona główna, której ten krok nie zmienia, wahała się między 81 a 87, więc różnice
   w obrębie kilku punktów to szum pomiaru (CPU spowolnione 4×, zależne od obciążenia

@@ -104,13 +104,7 @@ export function SeatMap({
   }
 
   return (
-    // content-visibility: the browser skips style, layout and paint of the (large) map
-    // until it nears the viewport, e.g. below the route map on phones. Still in the DOM
-    // and the accessibility tree; the size estimate is replaced by the real one once seen.
-    <div
-      className={cn('overflow-x-auto', className)}
-      style={{ contentVisibility: 'auto', containIntrinsicSize: `auto ${height}px` }}
-    >
+    <div className={cn('overflow-x-auto', className)}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         width={width}
