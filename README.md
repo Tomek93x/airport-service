@@ -164,7 +164,8 @@ cd frontend && npm test && npm run e2e
 CI (GitHub Actions) uruchamia flake8, sprawdza, czy migracje odpowiadają modelom,
 i testy na PostgreSQL 17 z pokryciem. Dla frontendu: ESLint, Prettier, TypeScript,
 sprawdzenie, czy `openapi.json` i wygenerowane typy są aktualne, Vitest z pokryciem, build
-i Playwright. Po pushu do `main` buduje oba obrazy i publikuje je w GHCR.
+i Playwright, a Lighthouse mobile na obrazie produkcyjnym sprawdza budżet wydajności.
+Po pushu do `main` buduje oba obrazy i publikuje je w GHCR.
 
 ### Liczba zapytań SQL: przed i po
 `airport/test_queries.py` buduje te same dane dla 1 i dla 5 obiektów i sprawdza, że liczba
@@ -261,13 +262,22 @@ Co było przyczyną:
 - **Mapa trasy.** Łuk ortodromy liczony w TS (bez dodatkowej biblioteki), samolot w połowie
   trasy obrócony zgodnie z kursem. Kafelki OpenStreetMap; ciemny motyw odwraca je filtrem
   CSS zamiast ładować drugi zestaw kafelków.
-- **Wydajność.** Mapa (Leaflet) i wykresy (Recharts) ładują się tylko na swoich stronach;
-  silnik animacji Framer Motion przez `LazyMotion` po pierwszym renderze, a animacje nad
-  zgięciem strony są w CSS, więc tekst LCP jest widoczny od pierwszej klatki. Zdjęcia
-  kierunków mają wersje 480 i 800 px (`srcset`), assety z hashami są cache'owane na rok.
-  Lighthouse (desktop): wydajność 91–94, dostępność, dobre praktyki i SEO 100. Na
-  symulowanym słabym telefonie wydajność to ok. 50–70: aplikacja renderowana w przeglądarce
-  musi najpierw pobrać i wykonać React; następnym krokiem byłby prerendering strony głównej.
+- **Wydajność na telefonie, mierzona.** Strona główna jest prerenderowana przy buildzie
+  (po polsku i angielsku, nginx wybiera wersję po cookie i `Accept-Language`) i hydratowana;
+  CSS i skrypt motywu są w HTML (skrypt dopuszczony hashem w CSP), fonty przycięte do
+  potrzebnych znaków (180 → 57 KB), zdjęcia w AVIF z WebP jako zapasem, Framer Motion
+  i toasty ładowane leniwie, pliki `.gz` przygotowane przy buildzie. Lighthouse mobile
+  (emulowany słaby telefon, wolne 4G):
+
+  | Strona | Wydajność przed | po | LCP przed | po |
+  |---|---|---|---|---|
+  | `/` | 75 | **88** | 5,4 s | 3,8 s |
+  | `/flights` | 75 | **82** (CI: 86) | 4,2 s | 3,5 s |
+  | `/flights/:id` | 65 | **71** (CI: 79) | 5,2 s | 4,0 s |
+
+  Dostępność, dobre praktyki i SEO 100 na wszystkich trzech. CI uruchamia Lighthouse na
+  obrazie produkcyjnym przy każdym pushu z budżetem wyniku i rozmiaru JS. Metoda, kroki
+  i to, czego jeszcze brakuje (strona lotu, brotli): [docs/performance.md](docs/performance.md).
 - **Dostępność sprawdzana automatycznie.** axe w Playwright na wszystkich stronach w obu
   motywach (zero naruszeń WCAG 2 A/AA); znalazł m.in. suwak bez nazwy i dwa kolory
   o kontraście poniżej 4,5:1, które poprawiłem. Wykresy mają dane także w tabeli.

@@ -56,6 +56,7 @@ Wydajność (mediana z 3 przebiegów) i LCP po każdym kroku:
 | 5. fonty | 87 (3,8 s) | 83 (3,7 s) | 74 (4,4 s) |
 | 6. nginx: kompresja i cache | 87 (3,9 s) | 81 (3,7 s) | 68 (4,4 s) |
 | 7. krytyczny CSS, preconnect, lżejsza mapa miejsc | 81–87 (3,5–3,8 s) | 82 (3,5 s) | 72 (4,3 s) |
+| końcowy (5 przebiegów) | 88 (3,8 s) | 82 (3,5 s) | 71 (4,0 s) |
 
 ### 1. Prerendering strony głównej
 - `vite build --ssr src/prerender.tsx` i `scripts/prerender.mjs` renderują `/` do HTML
@@ -155,5 +156,57 @@ razem z CSS zamiast po nim.
   Strona główna, której ten krok nie zmienia, wahała się między 81 a 87, więc różnice
   w obrębie kilku punktów to szum pomiaru (CPU spowolnione 4×, zależne od obciążenia
   komputera).
+- Leniwie ładowane strony pobierały główny arkusz stylów drugi raz (preloader Vite nie
+  widzi stylów wstawionych w `<style>`) i czekały na niego. W HTML zostaje więc
+  `<link rel="stylesheet" … disabled>`: przeglądarka go nie pobiera, a preloader uznaje
+  arkusz za załadowany.
 - Na stronie lotu pozostaje główny bundle (ok. 650 ms wykonania przy spowolnieniu 4×)
   i łańcuch żądań JS → sesja gościa → dane lotu, więc LCP ok. 4,3 s.
+
+### 8. Lighthouse CI
+Job `Lighthouse (mobile)` w `.github/workflows/ci.yml` uruchamia na każdym pushu
+`lighthouse/run.sh --assert` (5 przebiegów na stronę) i zapisuje tabelę w podsumowaniu joba,
+a raporty jako artefakt. Budżet w `frontend/lighthouserc.json`:
+- dostępność, dobre praktyki i SEO = 100, CLS ≤ 0,05 na wszystkich stronach (błąd);
+- wydajność ≥ 85: błąd dla strony głównej, ostrzeżenie dla pozostałych; do tego twardy
+  próg regresji (`/flights` ≥ 70, `/flights/:id` ≥ 60);
+- rozmiar JS po kompresji (215 / 300 / 350 KB): deterministyczny, więc łapie przyrost
+  bundla niezależnie od szumu pomiaru.
+
+Ten job już się przydał: wykrył przesunięcie układu (CLS do 0,24) po dodaniu
+`content-visibility` do mapy miejsc, którego lokalne pomiary nie pokazały.
+
+Na runnerze GitHuba (szybszy procesor niż mój laptop pod obciążeniem) wyniki są wyższe:
+
+| Strona | Wydajność | Dostępność | Dobre praktyki | SEO | FCP | LCP | TBT | CLS | Speed Index | JS | Razem |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `/` | 88 | 100 | 100 | 100 | 0.8 s | 3.8 s | 131 ms | 0.000 | 1.4 s | 193 KB | 560 KB |
+| `/flights` | 86 | 100 | 100 | 100 | 0.8 s | 3.6 s | 242 ms | 0.000 | 1.6 s | 276 KB | 359 KB |
+| `/flights/:id` | 79 | 100 | 100 | 100 | 0.8 s | 5.2 s | 169 ms | 0.000 | 1.9 s | 323 KB | 864 KB |
+
+## Przed / po
+
+Ten sam laptop i skrypt, mediana przebiegów:
+
+| Strona | Wydajność | LCP | FCP | TBT | JS | Dobre praktyki |
+|---|---|---|---|---|---|---|
+| `/` | 75 → **88** | 5,4 → 3,8 s | 2,5 → 0,9 s | 158 → 115 ms | 256 → 193 KB | 100 → 100 |
+| `/flights` | 75 → **82** | 4,2 → 3,5 s | 1,0 → 0,8 s | 426 → 360 ms | 273 → 276 KB | 100 → 100 |
+| `/flights/:id` | 65 → **71** | 5,2 → 4,0 s | 1,0 → 0,8 s | 591 → 561 ms | 320 → 323 KB | 96 → **100** |
+
+Dostępność i SEO: 100 przed i po na wszystkich stronach, CLS 0.
+
+Cel ≥ 85 osiąga strona główna (lokalnie i na CI) oraz wyniki wyszukiwania na CI (86;
+lokalnie 82). Strona lotu nie: jej elementem LCP jest kafelek mapy OpenStreetMap, a ok. 12
+kafelków po ok. 40 KB z obcego serwera przy symulowanym 4G (1,6 Mb/s) to sekundy samego
+transferu, po łańcuchu JS → sesja gościa → dane lotu.
+
+## Co dalej
+- **Brotli** (ok. 15% mniej JS niż gzip): obraz nginx z nginx.org nie ma modułu
+  `ngx_brotli`; trzeba go skompilować w osobnym etapie Dockerfile pod dokładną wersję
+  nginx albo przejść na obraz z pakietem modułu.
+- **Mapa na stronie lotu:** mniejsza mapa na telefonie albo statyczny podgląd trasy (SVG,
+  bez kafelków), a Leaflet dopiero po dotknięciu; kafelki bez `detectRetina` byłyby lżejsze,
+  ale wtedy wraca audyt `image-size-responsive` (96 w dobrych praktykach).
+- **Sesja gościa wcześniej:** żądanie `/api/auth/guest/` mogłoby ruszać razem z głównym
+  JS, a nie po wyrenderowaniu strony.
