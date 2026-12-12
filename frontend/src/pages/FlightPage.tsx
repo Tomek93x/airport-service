@@ -1,5 +1,6 @@
 import { ArrowLeft, Plane, PlaneTakeoff, Users } from 'lucide-react'
 import { lazy, Suspense, useMemo } from 'react'
+import { preconnect } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from '@/lib/toast'
@@ -28,9 +29,13 @@ import {
   formatTime,
 } from '@/lib/format'
 
-const RouteMap = lazy(() => import('@/components/flight/RouteMap'))
+// The map code starts loading with this page, in parallel with the flight data.
+const routeMap = import('@/components/flight/RouteMap')
+const RouteMap = lazy(() => routeMap)
 
 export default function FlightPage() {
+  // map tiles come from another origin: open the connection before Leaflet asks
+  preconnect('https://tile.openstreetmap.org')
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const id = Number(useParams().id)

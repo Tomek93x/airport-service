@@ -1,4 +1,4 @@
-import { AnimatePresence, m } from 'framer-motion'
+import { m } from 'framer-motion'
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -104,7 +104,13 @@ export function SeatMap({
   }
 
   return (
-    <div className={cn('overflow-x-auto', className)}>
+    // content-visibility: the browser skips style, layout and paint of the (large) map
+    // until it nears the viewport, e.g. below the route map on phones. Still in the DOM
+    // and the accessibility tree; the size estimate is replaced by the real one once seen.
+    <div
+      className={cn('overflow-x-auto', className)}
+      style={{ contentVisibility: 'auto', containIntrinsicSize: `auto ${height}px` }}
+    >
       <svg
         viewBox={`0 0 ${width} ${height}`}
         width={width}
@@ -235,14 +241,9 @@ function SeatShape({
         rx={10}
         className="fill-none stroke-ring stroke-[2.5] opacity-0 group-focus-visible:opacity-100"
       />
-      <m.g
-        initial={false}
-        animate={{ scale: selected ? 1.08 : 1 }}
-        whileHover={taken ? undefined : { scale: selected ? 1.1 : 1.06 }}
-        whileTap={taken ? undefined : { scale: 0.92 }}
-        transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-        style={{ originX: '50%', originY: '50%', transformBox: 'fill-box' }}
-      >
+      {/* Grows when selected or hovered, shrinks when pressed: CSS transitions (.seat-body
+          in index.css), so 300+ seats mount without an animation object each. */}
+      <g className={cn('seat-body', selected && 'is-selected', !taken && 'is-free')}>
         <rect
           width={SEAT}
           height={SEAT}
@@ -271,23 +272,18 @@ function SeatShape({
                 : 'fill-primary/20',
           )}
         />
-        <AnimatePresence>
-          {selected && (
-            <m.path
-              key="check"
-              d={`M ${SEAT * 0.3} ${SEAT * 0.56} l ${SEAT * 0.13} ${SEAT * 0.13} l ${SEAT * 0.27} -${SEAT * 0.3}`}
-              fill="none"
-              strokeWidth={3}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="stroke-highlight-foreground"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              exit={{ pathLength: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            />
-          )}
-        </AnimatePresence>
+        {/* check mark: drawn in when selected, undrawn and faded when deselected */}
+        {!taken && (
+          <path
+            d={`M ${SEAT * 0.3} ${SEAT * 0.56} l ${SEAT * 0.13} ${SEAT * 0.13} l ${SEAT * 0.27} -${SEAT * 0.3}`}
+            pathLength={1}
+            fill="none"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={cn('seat-check stroke-highlight-foreground', selected && 'is-on')}
+          />
+        )}
         {taken && !selected && (
           <path
             d={`M ${SEAT * 0.35} ${SEAT * 0.45} l ${SEAT * 0.3} ${SEAT * 0.3} M ${SEAT * 0.65} ${SEAT * 0.45} l -${SEAT * 0.3} ${SEAT * 0.3}`}
@@ -296,7 +292,7 @@ function SeatShape({
             className="stroke-muted-foreground/60"
           />
         )}
-      </m.g>
+      </g>
       {flashing && (
         <m.rect
           width={SEAT}

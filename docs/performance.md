@@ -55,6 +55,7 @@ Wydajność (mediana z 3 przebiegów) i LCP po każdym kroku:
 | 4. obrazy | 82 (4,5 s) | 74 (4,2 s) | 63 (5,0 s) |
 | 5. fonty | 87 (3,8 s) | 83 (3,7 s) | 74 (4,4 s) |
 | 6. nginx: kompresja i cache | 87 (3,9 s) | 81 (3,7 s) | 68 (4,4 s) |
+| 7. krytyczny CSS, preconnect, lżejsza mapa miejsc | 81–87 (3,5–3,8 s) | 82 (3,5 s) | 72 (4,3 s) |
 
 ### 1. Prerendering strony głównej
 - `vite build --ssr src/prerender.tsx` i `scripts/prerender.mjs` renderują `/` do HTML
@@ -135,9 +136,22 @@ razem z CSS zamiast po nim.
 - Wynik bez wyraźnej zmiany (gzip -9 to kilka procent mniej niż poziom 6 w locie; różnice
   mieszczą się w rozrzucie pomiaru).
 
-### 7. Krytyczny CSS i skrypty (w toku)
+### 7. Krytyczny CSS, preconnect, mapa miejsc
 - Arkusz stylów (15 KB po gzip) wstawiony w całości do HTML, a skrypt motywu inline
   z hashem SHA-256 w CSP zamiast osobnego pliku: przed pierwszym malowaniem nic poza
   HTML nie blokuje. Build przerywa się, gdy hash w `nginx/security-headers.conf` jest
   nieaktualny; test e2e sprawdza, że jedyny skrypt inline ma hash z CSP.
-- Pomiar po tym kroku jeszcze nie zrobiony.
+- `preconnect('https://tile.openstreetmap.org')` (React 19) na stronie lotu, a kod mapy
+  trasy zaczyna się pobierać razem ze stroną, równolegle z danymi lotu. Preconnect do API
+  nie jest potrzebny: API jest pod tym samym adresem co frontend.
+- Mapa miejsc (ponad 300 foteli) nie tworzy już obiektu animacji Framer Motion dla
+  każdego fotela: powiększenie przy wyborze, najechaniu i kliknięciu oraz rysowany
+  znacznik to przejścia CSS (`.seat-body`, `.seat-check` w `index.css`, z
+  `prefers-reduced-motion`). Kontener ma `content-visibility: auto`, więc przeglądarka nie
+  układa mapy, dopóki nie zbliży się ona do ekranu (na telefonie jest pod mapą trasy).
+- Wyniki: `/flights` 77–82, `/flights/:id` 60–72 w kolejnych seriach po 5 przebiegów.
+  Strona główna, której ten krok nie zmienia, wahała się między 81 a 87, więc różnice
+  w obrębie kilku punktów to szum pomiaru (CPU spowolnione 4×, zależne od obciążenia
+  komputera).
+- Na stronie lotu pozostaje główny bundle (ok. 650 ms wykonania przy spowolnieniu 4×)
+  i łańcuch żądań JS → sesja gościa → dane lotu, więc LCP ok. 4,3 s.
