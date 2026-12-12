@@ -17,13 +17,17 @@ let template = readFileSync('dist/index.html', 'utf8')
 const ROOT = '<div id="root"></div>'
 if (!template.includes(ROOT)) throw new Error('index.html: no empty #root')
 
-// stylesheet -> <style>
+// stylesheet -> <style>. A disabled <link> to the same file stays: browsers do not fetch
+// it, and it tells Vite's preloader of lazy pages that this stylesheet is already on the
+// page (it would download it again and hold the lazy page until it had).
 const stylesheet = /<link rel="stylesheet" crossorigin href="(\/assets\/index-[\w-]+\.css)">/
 const css = template.match(stylesheet)
 if (!css) throw new Error('index.html: main stylesheet not found')
 template = template.replace(
   stylesheet,
-  () => `<style>${readFileSync(`dist${css[1]}`, 'utf8')}</style>`,
+  () =>
+    `<style>${readFileSync(`dist${css[1]}`, 'utf8')}</style>` +
+    `<link rel="stylesheet" href="${css[1]}" disabled>`,
 )
 
 // theme script -> inline, allowed by hash
