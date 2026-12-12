@@ -12,7 +12,8 @@ const score = (lhr, id) => Math.round(lhr.categories[id].score * 100)
 const ms = (lhr, id) => `${(lhr.audits[id].numericValue / 1000).toFixed(1)} s`
 const kb = (bytes) => `${Math.round(bytes / 1024)} KB`
 const transfer = (lhr, type) =>
-  lhr.audits['resource-summary'].details.items.find((i) => i.resourceType === type)?.transferSize ?? 0
+  lhr.audits['resource-summary'].details.items.find((i) => i.resourceType === type)?.transferSize ??
+  0
 
 console.log(
   '| Strona | Wydajność | Dostępność | Dobre praktyki | SEO | FCP | LCP | TBT | CLS | Speed Index | JS | Razem |',
