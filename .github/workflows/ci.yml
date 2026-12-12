@@ -143,6 +143,45 @@ jobs:
             frontend/test-results
           retention-days: 7
 
+  lighthouse:
+    name: Lighthouse (mobile)
+    needs: [frontend]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r ../requirements.txt
+      - run: npm ci
+      # The production image (nginx) with Django on a fresh database; 5 runs per page,
+      # the median run is checked against the budget in lighthouserc.json.
+      - name: Lighthouse against the production image
+        shell: bash  # with pipefail: tee must not hide a failed budget
+        run: ./lighthouse/run.sh --assert | tee lighthouse.txt
+        env:
+          RUNS: "5"
+          DJANGO_BIND: 0.0.0.0
+      - name: Results in the job summary
+        if: always()
+        run: grep '^|' lighthouse.txt >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
+          path: frontend/.lighthouseci
+          retention-days: 7
+
   chart:
     name: Helm chart
     runs-on: ubuntu-latest
